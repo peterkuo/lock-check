@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#e9e7e1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Lock Check">
+  <meta name="description" content="Lock Check — a tactile mechanical toggle switch board for peace of mind before leaving home. Crisp synthesized click, exact timestamp, daily auto-reset, 100% offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Lock Check">
+  <meta property="og:description" content="A tactile switch board for checking the stove, AC, door lock, windows, and keys before heading out. Exact timestamps and daily auto-reset, 100% offline.">
+  <title>Lock Check</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <strong id="appTitle">Lock Check</strong>
+        <span class="meta-line" dir="ltr"><span id="version">v001</span><span class="beta-tag"> · Beta</span><span class="byline"> by TaiOne</span></span>
+      </div>
+      <div class="top-controls">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div id="errorBanner" class="error-banner" role="alert" hidden>
+      <span data-text="fatalError">Something went wrong.</span>
+      <button id="recoverBtn" type="button" data-text="recoverReset">Reset &amp; Reload</button>
+    </div>
+
+    <section class="board" aria-labelledby="appTitle">
+      <span class="screw screw-tl" aria-hidden="true"></span>
+      <span class="screw screw-tr" aria-hidden="true"></span>
+      <span class="screw screw-bl" aria-hidden="true"></span>
+      <span class="screw screw-br" aria-hidden="true"></span>
+
+      <div class="status-strip" role="status" aria-live="polite">
+        <div class="status-lead">
+          <span id="masterLed" class="master-led" aria-hidden="true"></span>
+          <span id="statusText">Not all checked</span>
+        </div>
+        <div class="status-metrics" dir="ltr">
+          <span id="progressCount" class="mono">0 / 5</span>
+          <span id="lastTime" class="mono last-time">--:--:--</span>
+        </div>
+      </div>
+
+      <div id="switchList" class="switch-list" role="group" aria-label="Departure checklist"></div>
+
+      <div class="board-footer">
+        <span id="resetCycleHint" class="cycle-hint"></span>
+        <div class="reset-actions">
+          <button id="undoReset" type="button" class="btn-subtle" hidden data-text="undo">Undo</button>
+          <button id="resetAll" type="button" class="btn-reset" data-text="resetAll">Reset all</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  </main>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <div class="share-top">
+      <button id="shareApp" type="button" class="btn-share" data-text="shareApp">Share this tool</button>
+      <div id="shareFallback" class="share-fallback" hidden>
+        <input id="shareUrlInput" type="text" readonly aria-label="Tool URL">
+      </div>
+    </div>
+
+    <section class="pref-section" aria-labelledby="prefsHeading">
+      <h3 id="prefsHeading" data-text="prefsTitle">Preferences</h3>
+
+      <div class="pref-row">
+        <label for="soundToggle" class="pref-label" data-text="soundLabel">Mechanical click sound</label>
+        <div class="pref-control">
+          <button id="testSound" type="button" class="btn-chip" data-text="soundTest">Test</button>
+          <input id="soundToggle" type="checkbox" class="pref-check" checked>
+        </div>
+      </div>
+      <p class="pref-note" data-text="soundNote"></p>
+
+      <div class="pref-row">
+        <label for="resetHour" class="pref-label" data-text="autoResetLabel">Daily morning reset</label>
+        <select id="resetHour" class="pref-select">
+          <option value="off" data-text="autoResetOff">Off</option>
+          <option value="3">03:00</option>
+          <option value="4">04:00</option>
+          <option value="5">05:00</option>
+          <option value="6">06:00</option>
+        </select>
+      </div>
+      <p class="pref-note" data-text="autoResetNote"></p>
+    </section>
+
+    <section class="pref-section" aria-labelledby="editorHeading">
+      <div class="editor-head">
+        <h3 id="editorHeading" data-text="editSwitchesTitle">Customize switches</h3>
+        <button id="restoreDefaults" type="button" class="btn-link" data-text="restoreDefaults">Restore defaults</button>
+      </div>
+      <p class="pref-note" data-text="editSwitchesHint"></p>
+      <div id="editorList" class="editor-list"></div>
+      <div class="editor-actions">
+        <button id="addSwitch" type="button" class="btn-chip" data-text="addSwitch">Add switch</button>
+      </div>
+    </section>
+
+    <section class="guide-section" aria-labelledby="howToHeading">
+      <h3 id="howToHeading" data-text="howToTitle">How to use</h3>
+      <p data-text="howTo1"></p>
+      <p data-text="howTo2"></p>
+      <p data-text="howTo3"></p>
+      <p data-text="privacyNote"></p>
+    </section>
+
+    <section class="install-section">
+      <!-- web:install -->
+      <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+      <p data-text="browserUpdates"></p>
+      <span id="updateStatus" role="status"></span>
+      <a id="offline" href="./offline.html" download="lock-check.html">
+        <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+      </a>
+      <p data-text="downloadHelp"></p>
+      <details id="versions">
+        <summary data-text="pastTitle">Version history</summary>
+        <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+        <p data-text="pastHint"></p>
+        <p id="versionNotice" role="status" hidden></p>
+        <ul id="pastVersions"></ul>
+        <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+      </details>
+      <h3>iPhone / iPad</h3>
+      <p data-text="installApple"></p>
+      <h3>Android</h3>
+      <p data-text="installAndroid"></p>
+      <!-- /web:install -->
+    </section>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="otherApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">Explore other apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=lock-check&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+</body>
+</html>

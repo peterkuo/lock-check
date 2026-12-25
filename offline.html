@@ -1,0 +1,3588 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#e9e7e1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Lock Check">
+  <meta name="description" content="Lock Check — a tactile mechanical toggle switch board for peace of mind before leaving home. Crisp synthesized click, exact timestamp, daily auto-reset, 100% offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Lock Check">
+  <meta property="og:description" content="A tactile switch board for checking the stove, AC, door lock, windows, and keys before heading out. Exact timestamps and daily auto-reset, 100% offline.">
+  <title>Lock Check</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #e9e7e1;
+  --panel: #dcd8cf;
+  --panel-hi: #f5f3ee;
+  --panel-edge: #bab5aa;
+  --surface: #f7f6f2;
+  --surface-on: #edf5f0;
+  --ink: #242a26;
+  --muted: #505853;
+  --accent: #276347;
+  --accent-mid: #327a57;
+  --led-on: #2fb66d;
+  --led-off: #929089;
+  --danger: #8b3b30;
+  --line: #c7c3b9;
+  --radius: 14px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 6svh, 68px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 24px; }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding:
+    calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+    max(14px, env(safe-area-inset-right))
+    max(18px, env(safe-area-inset-bottom))
+    max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  background:
+    radial-gradient(circle at 50% 0%, #f1efe9 0%, #e9e7e1 55%, #e1ded6 100%);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.shell {
+  width: min(100%, 34rem);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 2vh, 18px);
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.brand-group strong {
+  font-size: 1.18rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.meta-line {
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  user-select: text;
+}
+
+.beta-tag,
+.byline {
+  color: #5e6660;
+}
+
+.top-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+button,
+select,
+#offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 8px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: 11rem;
+  white-space: nowrap;
+  font-size: 0.92rem;
+  padding-inline: 8px;
+}
+
+#help {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+  filter: brightness(0.95);
+}
+
+button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Error escape banner */
+.error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f5e6e3;
+  border: 1px solid #d4aaa3;
+  color: var(--danger);
+  font-size: 0.9rem;
+}
+.error-banner[hidden] { display: none; }
+.error-banner button {
+  background: var(--surface);
+  border-color: #c9978e;
+  color: var(--danger);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+/* Industrial brushed faceplate */
+.board {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  padding: clamp(20px, 3vw, 26px) clamp(16px, 3vw, 22px) clamp(16px, 2.6vw, 20px);
+  border-radius: 20px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.14) 0px,
+      rgba(255, 255, 255, 0.14) 1px,
+      rgba(0, 0, 0, 0.015) 1px,
+      rgba(0, 0, 0, 0.015) 3px
+    ),
+    linear-gradient(165deg, #e5e2da 0%, var(--panel) 58%, #d2cec4 100%);
+  border: 1px solid var(--panel-edge);
+  box-shadow:
+    inset 0 1px 0 var(--panel-hi),
+    inset 0 -2px 3px rgba(60, 56, 48, 0.12),
+    0 1px 0 rgba(255, 255, 255, 0.7),
+    0 10px 26px rgba(42, 40, 35, 0.11);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.board.all-checked {
+  border-color: #7ea38f;
+  box-shadow:
+    inset 0 1px 0 #f4faf6,
+    inset 0 -2px 3px rgba(39, 99, 71, 0.12),
+    0 10px 26px rgba(39, 99, 71, 0.12);
+}
+
+/* Subtle slotted plate screws */
+.screw {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background:
+    linear-gradient(135deg, transparent 42%, rgba(72, 68, 60, 0.45) 45%, rgba(72, 68, 60, 0.45) 55%, transparent 58%),
+    radial-gradient(circle at 35% 35%, #f0ede7, #b5b0a5 72%, #8e8a80 100%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.65), 0 1px 0 rgba(255, 255, 255, 0.55);
+  pointer-events: none;
+}
+.screw-tl { top: 8px; left: 8px; }
+.screw-tr { top: 8px; right: 8px; transform: rotate(28deg); }
+.screw-bl { bottom: 8px; left: 8px; transform: rotate(-18deg); }
+.screw-br { bottom: 8px; right: 8px; transform: rotate(62deg); }
+
+/* Status strip */
+.status-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(247, 246, 242, 0.72);
+  border: 1px solid #c9c5bb;
+  box-shadow: inset 0 1px 2px rgba(45, 42, 36, 0.06);
+  min-height: 46px;
+  flex-wrap: wrap;
+}
+
+.board.all-checked .status-strip {
+  background: #e5f1ea;
+  border-color: #93bba5;
+}
+
+.status-lead {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+  font-size: 0.94rem;
+  min-width: 0;
+  color: var(--ink);
+}
+
+.board.all-checked .status-lead {
+  color: #1b4b35;
+}
+
+.master-led {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: radial-gradient(circle at 35% 32%, #b7b5ae, var(--led-off) 68%, #6d6c67 100%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 0 0 2px rgba(70, 68, 62, 0.14);
+}
+
+.board.all-checked .master-led {
+  background: radial-gradient(circle at 35% 32%, #9bf0be, var(--led-on) 58%, #1e7c4c 100%);
+  box-shadow: 0 0 0 2px rgba(39, 99, 71, 0.18), 0 0 8px rgba(47, 182, 109, 0.55);
+}
+
+.status-metrics {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-shrink: 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+#progressCount {
+  font-weight: 700;
+  color: var(--ink);
+  min-width: 3.4ch;
+  text-align: end;
+}
+
+.board.all-checked #progressCount {
+  color: #1b4b35;
+}
+
+.last-time {
+  min-width: 8ch;
+  text-align: end;
+}
+
+/* Switch rows */
+.switch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sw-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 76px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid #c9c5bb;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 2px 4px rgba(42, 40, 35, 0.05);
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.sw-row.is-on {
+  background: var(--surface-on);
+  border-color: #8eb79f;
+  box-shadow:
+    inset 0 1px 0 #f7fcf9,
+    0 2px 5px rgba(39, 99, 71, 0.08);
+}
+
+.sw-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sw-led {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: radial-gradient(circle at 35% 32%, #bdbbb3, #8c8a83 70%, #686660 100%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.4), 0 0 0 1.5px rgba(70, 68, 62, 0.16);
+  transition: background 140ms ease, box-shadow 140ms ease;
+}
+
+.sw-row.is-on .sw-led {
+  background: radial-gradient(circle at 35% 32%, #9df3c1, var(--led-on) 58%, #1a7a48 100%);
+  box-shadow: 0 0 0 1.5px rgba(39, 99, 71, 0.22), 0 0 8px rgba(47, 182, 109, 0.52);
+}
+
+.sw-icon {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  color: #4f5752;
+  transition: color 140ms ease;
+}
+
+.sw-row.is-on .sw-icon {
+  color: var(--accent);
+}
+
+.sw-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sw-name {
+  font-size: 1.03rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.sw-stamp-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.84rem;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+.sw-stamp {
+  min-width: 8ch;
+  color: #6b716c;
+}
+
+.sw-row.is-on .sw-stamp {
+  color: #1f543b;
+  font-weight: 600;
+}
+
+.sw-state-word {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.sw-row.is-on .sw-state-word {
+  color: #276347;
+  font-weight: 600;
+}
+
+/* Tactile mechanical toggle switch button */
+.sw-toggle {
+  position: relative;
+  width: 96px;
+  height: 52px;
+  min-width: 96px;
+  min-height: 52px;
+  padding: 0;
+  border-radius: 12px;
+  border: 1px solid #aba69b;
+  background:
+    linear-gradient(180deg, #c6c2b8 0%, #d4d0c7 46%, #dfdcd4 100%);
+  box-shadow:
+    inset 0 2px 5px rgba(34, 32, 28, 0.22),
+    0 1px 0 rgba(255, 255, 255, 0.8);
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  transition: background 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+  direction: ltr;
+}
+
+.sw-toggle[aria-checked="true"] {
+  border-color: #245b41;
+  background:
+    linear-gradient(180deg, #255b42 0%, #2f7554 55%, #388862 100%);
+  box-shadow:
+    inset 0 2px 5px rgba(10, 34, 22, 0.34),
+    0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+.sw-toggle:active:not(:disabled) {
+  transform: none;
+  filter: brightness(0.96);
+}
+
+.sw-mark {
+  position: relative;
+  z-index: 1;
+  width: 46px;
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  pointer-events: none;
+  user-select: none;
+  transition: opacity 120ms ease;
+}
+
+/* Show active label in the open recessed track opposite the lever knob */
+.sw-mark-left {
+  color: #ffffff;
+  opacity: 0;
+}
+
+.sw-mark-right {
+  color: #464844;
+  opacity: 1;
+}
+
+.sw-toggle[aria-checked="true"] .sw-mark-left {
+  opacity: 1;
+}
+
+.sw-toggle[aria-checked="true"] .sw-mark-right {
+  opacity: 0;
+}
+
+/* Machined metallic lever knob */
+.sw-lever {
+  position: absolute;
+  z-index: 2;
+  top: 4px;
+  left: 4px;
+  width: 44px;
+  height: 42px;
+  border-radius: 9px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.07) 0px,
+      rgba(0, 0, 0, 0.07) 1px,
+      rgba(255, 255, 255, 0.38) 1px,
+      rgba(255, 255, 255, 0.38) 3px
+    ),
+    linear-gradient(180deg, #faf9f5 0%, #e6e3dc 52%, #cbc7bd 100%);
+  border: 1px solid #9e998e;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 2px 3px rgba(32, 30, 26, 0.28),
+    0 4px 6px rgba(32, 30, 26, 0.12);
+  transform: translateX(0);
+  transition: transform 110ms cubic-bezier(0.25, 0.85, 0.35, 1.05), border-color 140ms ease;
+  pointer-events: none;
+}
+
+.sw-lever::after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 50%;
+  width: 3px;
+  transform: translateX(-50%);
+  border-radius: 2px;
+  background: #8f8a7f;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.25);
+  transition: background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.sw-toggle[aria-checked="true"] .sw-lever {
+  transform: translateX(42px);
+  border-color: #214e39;
+}
+
+.sw-toggle[aria-checked="true"] .sw-lever::after {
+  background: var(--led-on);
+  box-shadow: 0 0 4px rgba(47, 182, 109, 0.65);
+}
+
+/* Board bottom bar */
+.board-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 6px 8px;
+  margin-top: 2px;
+  border-top: 1px solid rgba(110, 106, 98, 0.22);
+  flex-wrap: wrap;
+}
+
+.cycle-hint {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.reset-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.btn-subtle {
+  background: var(--surface);
+  color: var(--accent);
+  border-color: #8eb79f;
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 8px 14px;
+}
+
+.btn-subtle[hidden] {
+  display: none;
+}
+
+.btn-reset {
+  background: #eeebe4;
+  border-color: #b7b2a6;
+  color: #3f4440;
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 8px 14px;
+  min-width: 7.5rem;
+}
+
+.btn-reset.is-armed {
+  background: #8b3b30;
+  border-color: #702d24;
+  color: #ffffff;
+}
+
+/* Toast (never shifts layout) */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  transform: translate(-50%, 10px);
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: #242b27;
+  color: #f7f6f2;
+  font-size: 0.88rem;
+  line-height: 1.3;
+  max-width: min(92vw, 26rem);
+  text-align: center;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease, transform 160ms ease;
+  z-index: 40;
+}
+
+.toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Help dialog */
+dialog {
+  color: var(--ink);
+  width: min(94vw, 30rem);
+  max-height: 88dvh;
+  overflow: auto;
+  border: 1px solid var(--panel-edge);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+  box-shadow: 0 18px 46px rgba(20, 24, 21, 0.28);
+}
+
+dialog::backdrop {
+  background: rgba(34, 38, 35, 0.42);
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.dialog-head h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+#close {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.share-top {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 14px;
+}
+
+.btn-share {
+  width: 100%;
+  background: var(--accent);
+  color: #ffffff;
+  border-color: #1f5039;
+  font-weight: 600;
+}
+
+.share-fallback {
+  margin-top: 8px;
+}
+.share-fallback[hidden] { display: none; }
+.share-fallback input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.88rem;
+}
+
+.pref-section,
+.guide-section,
+.install-section {
+  padding-block: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+dialog h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+dialog p {
+  margin: 6px 0 10px;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 46px;
+}
+
+.pref-label {
+  font-size: 0.94rem;
+  font-weight: 500;
+}
+
+.pref-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pref-check {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.pref-select {
+  min-width: 6.5rem;
+  font-size: 0.92rem;
+}
+
+.pref-note {
+  color: var(--muted);
+  font-size: 0.83rem !important;
+  margin-top: 2px !important;
+}
+
+.btn-chip {
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.editor-head h3 { margin: 0; }
+
+.btn-link {
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  padding: 4px 6px;
+  min-height: 44px;
+  font-size: 0.86rem;
+  text-decoration: underline;
+}
+
+.editor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-block: 8px;
+}
+
+.editor-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.editor-icon-select {
+  min-width: 5.2rem;
+  max-width: 6.5rem;
+  padding: 6px 6px;
+  font-size: 0.86rem;
+}
+
+.editor-name-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.92rem;
+}
+
+.editor-remove {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--danger);
+  font-size: 1.15rem;
+}
+
+.editor-actions {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 6px;
+}
+
+/* Install & offline controls */
+#update[hidden] { display: none; }
+#update {
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
+  background: #e5e2db;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) {
+  display: block;
+  margin-block: 6px;
+  font-size: 0.9rem;
+  color: var(--accent);
+}
+
+#offline {
+  display: block;
+  margin-top: 10px;
+  text-align: center;
+  text-decoration: none;
+  background: #e5e2db;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+#offline small {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* Version history */
+#versions {
+  margin-block: 12px;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 10px; font-size: 0.9rem; }
+.current-version { font-weight: 600; font-size: 0.92rem; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.84rem; color: var(--muted); }
+#pastVersions a,
+#allVersions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  color: inherit;
+  background: #e5e2db;
+  border: 1px solid var(--line);
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 10px;
+  min-width: 48px;
+  min-height: 44px;
+  text-align: center;
+  touch-action: manipulation;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 6px; cursor: pointer; }
+#versions [hidden] { display: none; }
+
+footer {
+  margin-top: 14px;
+  font-size: 0.9rem;
+}
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+}
+footer details summary {
+  min-height: 44px;
+  display: list-item;
+  padding-block: 10px;
+  color: var(--accent);
+  cursor: pointer;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.8rem;
+  background: #f0eee8;
+  padding: 10px;
+  border-radius: 8px;
+}
+
+@media (max-width: 420px) {
+  .board {
+    padding: 20px 14px 18px;
+    border-radius: 16px;
+  }
+  .sw-row {
+    padding: 10px 10px;
+    gap: 10px;
+    min-height: 70px;
+  }
+  .sw-meta {
+    gap: 9px;
+  }
+  .sw-toggle {
+    width: 88px;
+    min-width: 88px;
+    height: 48px;
+    min-height: 48px;
+  }
+  .sw-mark {
+    width: 42px;
+  }
+  .sw-lever {
+    width: 40px;
+    height: 38px;
+  }
+  .sw-toggle[aria-checked="true"] .sw-lever {
+    transform: translateX(38px);
+  }
+  .board-footer {
+    padding: 10px 8px 6px;
+  }
+  .topbar {
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <strong id="appTitle">Lock Check</strong>
+        <span class="meta-line" dir="ltr"><span id="version">v001</span><span class="beta-tag"> · Beta</span><span class="byline"> by TaiOne</span></span>
+      </div>
+      <div class="top-controls">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div id="errorBanner" class="error-banner" role="alert" hidden>
+      <span data-text="fatalError">Something went wrong.</span>
+      <button id="recoverBtn" type="button" data-text="recoverReset">Reset &amp; Reload</button>
+    </div>
+
+    <section class="board" aria-labelledby="appTitle">
+      <span class="screw screw-tl" aria-hidden="true"></span>
+      <span class="screw screw-tr" aria-hidden="true"></span>
+      <span class="screw screw-bl" aria-hidden="true"></span>
+      <span class="screw screw-br" aria-hidden="true"></span>
+
+      <div class="status-strip" role="status" aria-live="polite">
+        <div class="status-lead">
+          <span id="masterLed" class="master-led" aria-hidden="true"></span>
+          <span id="statusText">Not all checked</span>
+        </div>
+        <div class="status-metrics" dir="ltr">
+          <span id="progressCount" class="mono">0 / 5</span>
+          <span id="lastTime" class="mono last-time">--:--:--</span>
+        </div>
+      </div>
+
+      <div id="switchList" class="switch-list" role="group" aria-label="Departure checklist"></div>
+
+      <div class="board-footer">
+        <span id="resetCycleHint" class="cycle-hint"></span>
+        <div class="reset-actions">
+          <button id="undoReset" type="button" class="btn-subtle" hidden data-text="undo">Undo</button>
+          <button id="resetAll" type="button" class="btn-reset" data-text="resetAll">Reset all</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  </main>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <div class="share-top">
+      <button id="shareApp" type="button" class="btn-share" data-text="shareApp">Share this tool</button>
+      <div id="shareFallback" class="share-fallback" hidden>
+        <input id="shareUrlInput" type="text" readonly aria-label="Tool URL">
+      </div>
+    </div>
+
+    <section class="pref-section" aria-labelledby="prefsHeading">
+      <h3 id="prefsHeading" data-text="prefsTitle">Preferences</h3>
+
+      <div class="pref-row">
+        <label for="soundToggle" class="pref-label" data-text="soundLabel">Mechanical click sound</label>
+        <div class="pref-control">
+          <button id="testSound" type="button" class="btn-chip" data-text="soundTest">Test</button>
+          <input id="soundToggle" type="checkbox" class="pref-check" checked>
+        </div>
+      </div>
+      <p class="pref-note" data-text="soundNote"></p>
+
+      <div class="pref-row">
+        <label for="resetHour" class="pref-label" data-text="autoResetLabel">Daily morning reset</label>
+        <select id="resetHour" class="pref-select">
+          <option value="off" data-text="autoResetOff">Off</option>
+          <option value="3">03:00</option>
+          <option value="4">04:00</option>
+          <option value="5">05:00</option>
+          <option value="6">06:00</option>
+        </select>
+      </div>
+      <p class="pref-note" data-text="autoResetNote"></p>
+    </section>
+
+    <section class="pref-section" aria-labelledby="editorHeading">
+      <div class="editor-head">
+        <h3 id="editorHeading" data-text="editSwitchesTitle">Customize switches</h3>
+        <button id="restoreDefaults" type="button" class="btn-link" data-text="restoreDefaults">Restore defaults</button>
+      </div>
+      <p class="pref-note" data-text="editSwitchesHint"></p>
+      <div id="editorList" class="editor-list"></div>
+      <div class="editor-actions">
+        <button id="addSwitch" type="button" class="btn-chip" data-text="addSwitch">Add switch</button>
+      </div>
+    </section>
+
+    <section class="guide-section" aria-labelledby="howToHeading">
+      <h3 id="howToHeading" data-text="howToTitle">How to use</h3>
+      <p data-text="howTo1"></p>
+      <p data-text="howTo2"></p>
+      <p data-text="howTo3"></p>
+      <p data-text="privacyNote"></p>
+    </section>
+
+    <section class="install-section">
+    <p data-text="fixedVersion"></p>
+    </section>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="otherApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">Explore other apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=lock-check&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "appName": "Lock Check",
+    "appDesc": "Lock Check — a tactile mechanical toggle switch board for peace of mind before leaving home. Crisp synthesized click, exact timestamp, daily auto-reset, 100% offline.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "otherApps": "Explore other apps by TaiOne ↗",
+    "feedback": "Report issue / suggestion / wish",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "fatalError": "Something went wrong.",
+    "recoverReset": "Reset settings",
+    "checklistLabel": "Departure switch board",
+    "statusNone": "Ready to check before leaving",
+    "statusSome": "In progress",
+    "statusAll": "All checked · Good to go",
+    "checkedWord": "Checked",
+    "uncheckedWord": "Unchecked",
+    "lastChecked": "Last",
+    "resetAll": "Reset all",
+    "resetConfirm": "Tap again to reset",
+    "resetDone": "All switches reset",
+    "autoResetNotice": "Automatically reset for a new morning.",
+    "undo": "Undo",
+    "restored": "Previous timestamps restored",
+    "cycleHintOff": "Auto-reset off",
+    "cycleHintAt": "Auto-resets daily at {time}",
+    "shareApp": "Share this tool",
+    "shareText": "A tactile mechanical switch board for checking your stove, AC, lock, windows, and keys before leaving home.",
+    "shareCopied": "Link copied",
+    "shareCopyFailed": "Copy the link below",
+    "urlInputLabel": "Tool URL",
+    "prefsTitle": "Preferences",
+    "soundLabel": "Mechanical click sound",
+    "soundTest": "Test",
+    "soundNote": "Synthesized locally with Web Audio. On iPhone, the Ring/Silent switch or low volume can mute sound effects.",
+    "autoResetLabel": "Daily morning reset",
+    "autoResetOff": "Off",
+    "autoResetNote": "Automatically clears all switches after the chosen morning hour so tomorrow starts fresh.",
+    "editSwitchesTitle": "Customize switches",
+    "editSwitchesHint": "Rename items or adjust between 1 and 6 switches. Changes save automatically on this device.",
+    "restoreDefaults": "Restore defaults",
+    "addSwitch": "Add switch",
+    "removeSwitch": "Remove switch",
+    "switchNamePlaceholder": "Switch name",
+    "newSwitchDefault": "Power plugs",
+    "defaultsRestored": "Default 5 switches restored",
+    "maxSwitchesHint": "Maximum of 6 switches.",
+    "minSwitchHint": "Keep at least 1 switch.",
+    "howToTitle": "How to use",
+    "howTo1": "Flip each toggle switch to ON before leaving home. Only the lever responds, helping prevent accidental taps in your pocket.",
+    "howTo2": "Each confirmed switch turns green and stamps the exact local time so you can double-check at a glance halfway down the street.",
+    "howTo3": "Tap Reset all twice to clear everything, or let the board auto-reset each morning. You can undo right after resetting.",
+    "privacyNote": "All switch names and timestamps stay strictly in this device’s local storage. Nothing is ever uploaded.",
+    "swStove": "Gas stove",
+    "swAc": "Air conditioner",
+    "swDoor": "Door deadbolt",
+    "swWindow": "Windows",
+    "swKeys": "Keys & wallet",
+    "iconFlame": "Flame",
+    "iconAc": "AC",
+    "iconLock": "Lock",
+    "iconWindow": "Window",
+    "iconKey": "Key",
+    "iconPlug": "Plug",
+    "iconLight": "Light",
+    "iconWater": "Water"
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "appName": "出門咔噠板",
+    "appDesc": "出門咔噠板 — 玄關實體機械撥動開關板，伴隨清脆合成咔噠聲與精確時間戳，隔日清晨自動復歸，100% 離線安心使用。",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "otherApps": "查看 TaiOne 的其他應用程式 ↗",
+    "feedback": "回報問題／建議／敲碗",
+    "clear": "清除",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "fatalError": "發生未預期的錯誤。",
+    "recoverReset": "重設設定",
+    "checklistLabel": "出門檢查開關板",
+    "statusNone": "出門前逐一撥上確認",
+    "statusSome": "檢查進行中",
+    "statusAll": "全部已確認 · 安心出門",
+    "checkedWord": "已確認",
+    "uncheckedWord": "未確認",
+    "lastChecked": "最後",
+    "resetAll": "全部復位",
+    "resetConfirm": "再按一次確認復位",
+    "resetDone": "已全部復位",
+    "autoResetNotice": "已於隔日清晨自動復歸。",
+    "undo": "復原",
+    "restored": "已還原先前紀錄",
+    "cycleHintOff": "已關閉自動復歸",
+    "cycleHintAt": "每日 {time} 自動復歸",
+    "shareApp": "分享這個工具",
+    "shareText": "玄關實體機械撥動開關板：出門前撥上瓦斯爐、冷氣、大門反鎖、窗戶、鑰匙錢包，咔噠一聲烙下時間戳。",
+    "shareCopied": "已複製連結",
+    "shareCopyFailed": "請手動複製下方連結",
+    "urlInputLabel": "工具網址",
+    "prefsTitle": "偏好設定",
+    "soundLabel": "機械咔噠音效",
+    "soundTest": "試聽",
+    "soundNote": "由瀏覽器 Web Audio 本機即時合成。iPhone 撥動靜音開關或音量過低時可能聽不到聲音。",
+    "autoResetLabel": "隔日清晨自動復歸",
+    "autoResetOff": "關閉",
+    "autoResetNote": "過了設定的清晨時間後自動全部歸零，隔天出門重新確認。",
+    "editSwitchesTitle": "自訂開關項目",
+    "editSwitchesHint": "可改名或調整 1～6 個開關（預設 5 項），變更會自動儲存在本機。",
+    "restoreDefaults": "恢復預設 5 項",
+    "addSwitch": "新增開關",
+    "removeSwitch": "刪除此開關",
+    "switchNamePlaceholder": "開關名稱",
+    "newSwitchDefault": "電器插頭",
+    "defaultsRestored": "已恢復預設 5 項開關",
+    "maxSwitchesHint": "最多可設 6 個開關。",
+    "minSwitchHint": "至少需保留 1 個開關。",
+    "howToTitle": "使用方式",
+    "howTo1": "出門前逐一撥動右側實體撥桿。僅撥桿本身可切換狀態，降低口袋誤觸或滑動檢查時不小心關掉的風險。",
+    "howTo2": "撥上後開關轉為安心綠並烙下精確時間戳，走到半路打開看一眼就能安心。",
+    "howTo3": "底部「全部復位」採兩段式確認防止誤清；復位後亦可立刻按「復原」還原所有時間戳。",
+    "privacyNote": "所有開關名稱與確認時間皆只儲存在你的裝置本機，絕不上傳任何資料。",
+    "swStove": "瓦斯爐",
+    "swAc": "冷氣",
+    "swDoor": "大門反鎖",
+    "swWindow": "窗戶",
+    "swKeys": "鑰匙錢包",
+    "iconFlame": "火源",
+    "iconAc": "冷氣",
+    "iconLock": "門鎖",
+    "iconWindow": "窗戶",
+    "iconKey": "鑰匙",
+    "iconPlug": "插頭",
+    "iconLight": "燈光",
+    "iconWater": "水閥"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "appName": "出门咔哒板",
+    "appDesc": "出门咔哒板 — 玄关实体机械拨动开关板，伴随清脆合成咔哒声与精确时间戳，次日清晨自动复位，100% 离线使用。",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "otherApps": "查看 TaiOne 的其他应用 ↗",
+    "feedback": "反馈问题／建议／许愿",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "fatalError": "发生意外错误。",
+    "recoverReset": "重置并重新加载",
+    "checklistLabel": "出门检查开关板",
+    "statusNone": "出门前逐一拨上确认",
+    "statusSome": "检查进行中",
+    "statusAll": "全部已确认 · 安心出门",
+    "checkedWord": "已确认",
+    "uncheckedWord": "未确认",
+    "lastChecked": "最后",
+    "resetAll": "全部复位",
+    "resetConfirm": "再按一次确认复位",
+    "resetDone": "已全部复位",
+    "autoResetNotice": "已于次日清晨自动复位。",
+    "undo": "撤销",
+    "restored": "已恢复先前记录",
+    "cycleHintOff": "已关闭自动复位",
+    "cycleHintAt": "每日 {time} 自动复位",
+    "shareApp": "分享这个工具",
+    "shareText": "玄关实体机械拨动开关板：出门前逐一确认燃气灶、空调、防盗门、窗户和钥匙钱包。",
+    "shareCopied": "已复制链接",
+    "shareCopyFailed": "请手动复制下方链接",
+    "urlInputLabel": "工具网址",
+    "prefsTitle": "偏好设置",
+    "soundLabel": "机械咔哒音效",
+    "soundTest": "试听",
+    "soundNote": "由浏览器 Web Audio 本地实时合成。静音模式或音量过低时可能听不到声音。",
+    "autoResetLabel": "次日清晨自动复位",
+    "autoResetOff": "关闭",
+    "autoResetNote": "过了设定的清晨时间后自动归零，第二天出门重新确认。",
+    "editSwitchesTitle": "自定义开关项目",
+    "editSwitchesHint": "可改名或调整 1～6 个开关，修改自动保存在本机。",
+    "restoreDefaults": "恢复默认 5 项",
+    "addSwitch": "添加开关",
+    "removeSwitch": "删除此开关",
+    "switchNamePlaceholder": "开关名称",
+    "newSwitchDefault": "电器插头",
+    "defaultsRestored": "已恢复默认 5 项开关",
+    "maxSwitchesHint": "最多可设 6 个开关。",
+    "minSwitchHint": "至少需保留 1 个开关。",
+    "howToTitle": "使用方式",
+    "howTo1": "出门前拨动右侧机械拨杆。仅拨杆本身响应点击，减少误触风险。",
+    "howTo2": "拨上后开关转为安心绿并记录精确时间，半路看一眼就放心。",
+    "howTo3": "底部“全部复位”需按两次确认；复位后可立即撤销恢复时间戳。",
+    "privacyNote": "所有开关名称与时间戳仅保存在本机，绝不上传。",
+    "swStove": "燃气灶",
+    "swAc": "空调",
+    "swDoor": "大门反锁",
+    "swWindow": "窗户",
+    "swKeys": "钥匙钱包",
+    "iconFlame": "火源",
+    "iconAc": "空调",
+    "iconLock": "门锁",
+    "iconWindow": "窗户",
+    "iconKey": "钥匙",
+    "iconPlug": "插头",
+    "iconLight": "灯光",
+    "iconWater": "水阀"
+  },
+  "ja": {
+    "name": "日本語",
+    "appName": "外出スイッチ板",
+    "appDesc": "外出前の確認に使える機械式トグルスイッチ盤。カチッという音と正確な時刻を記録し、翌朝自動リセット。完全オフライン。",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "otherApps": "TaiOne の他のアプリを見る ↗",
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "fatalError": "エラーが発生しました。",
+    "recoverReset": "リセットして再読み込み",
+    "checklistLabel": "外出前スイッチボード",
+    "statusNone": "外出前にスイッチを確認",
+    "statusSome": "確認中",
+    "statusAll": "すべて確認済み・安心",
+    "checkedWord": "確認済",
+    "uncheckedWord": "未確認",
+    "lastChecked": "最終",
+    "resetAll": "すべてリセット",
+    "resetConfirm": "もう一度押してリセット",
+    "resetDone": "すべてリセットしました",
+    "autoResetNotice": "翌朝になったため自動リセットしました。",
+    "undo": "元に戻す",
+    "restored": "直前の記録を復元しました",
+    "cycleHintOff": "自動リセットオフ",
+    "cycleHintAt": "毎日 {time} に自動リセット",
+    "shareApp": "このツールを共有",
+    "shareText": "ガス・エアコン・鍵・窓・財布をカチッと確認できる外出前スイッチ板。",
+    "shareCopied": "リンクをコピーしました",
+    "shareCopyFailed": "下のリンクをコピーしてください",
+    "urlInputLabel": "ツール URL",
+    "prefsTitle": "設定",
+    "soundLabel": "クリック音",
+    "soundTest": "試聴",
+    "soundNote": "Web Audio で端末内合成します。マナーモードや音量設定で鳴らない場合があります。",
+    "autoResetLabel": "毎朝の自動リセット",
+    "autoResetOff": "オフ",
+    "autoResetNote": "指定時刻を過ぎると翌朝に自動ですべてオフへ戻します。",
+    "editSwitchesTitle": "スイッチのカスタマイズ",
+    "editSwitchesHint": "1〜6 個まで名前変更・追加・削除できます。端末内に自動保存されます。",
+    "restoreDefaults": "初期の 5 項目に戻す",
+    "addSwitch": "スイッチを追加",
+    "removeSwitch": "スイッチを削除",
+    "switchNamePlaceholder": "項目名",
+    "newSwitchDefault": "コンセント",
+    "defaultsRestored": "初期の 5 項目に戻しました",
+    "maxSwitchesHint": "最大 6 個までです。",
+    "minSwitchHint": "最低 1 個必要です。",
+    "howToTitle": "使い方",
+    "howTo1": "外出前に右側のレバーを切り替えます。誤操作防止のためレバー部分のみ反応します。",
+    "howTo2": "オンにすると緑色になり正確な時刻を記録。途中で見返して安心できます。",
+    "howTo3": "リセットは 2 回押し確認式です。直後なら「元に戻す」で復元できます。",
+    "privacyNote": "項目名や確認時刻は端末内のみに保存され、外部へ送信されません。",
+    "swStove": "ガスコンロ",
+    "swAc": "エアコン",
+    "swDoor": "玄関の施錠",
+    "swWindow": "窓",
+    "swKeys": "鍵と財布",
+    "iconFlame": "火気",
+    "iconAc": "空調",
+    "iconLock": "施錠",
+    "iconWindow": "窓",
+    "iconKey": "鍵",
+    "iconPlug": "電源",
+    "iconLight": "照明",
+    "iconWater": "水道"
+  },
+  "ko": {
+    "name": "한국어",
+    "appName": "외출 스위치판",
+    "appDesc": "외출 전 가스, 에어컨, 잠금장치, 창문, 열쇠를 딸깍 소리와 정확한 시각으로 확인하는 오프라인 스위치판.",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "otherApps": "TaiOne의 다른 앱 보기 ↗",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "fatalError": "오류가 발생했습니다.",
+    "recoverReset": "초기화 및 새로고침",
+    "checklistLabel": "외출 확인 스위치판",
+    "statusNone": "외출 전 하나씩 켜서 확인",
+    "statusSome": "확인 중",
+    "statusAll": "모두 확인됨 · 안심하세요",
+    "checkedWord": "확인됨",
+    "uncheckedWord": "미확인",
+    "lastChecked": "최근",
+    "resetAll": "전체 초기화",
+    "resetConfirm": "다시 눌러 초기화",
+    "resetDone": "모두 초기화되었습니다",
+    "autoResetNotice": "새 아침이 되어 자동 초기화되었습니다.",
+    "undo": "실행 취소",
+    "restored": "이전 기록을 복원했습니다",
+    "cycleHintOff": "자동 초기화 꺼짐",
+    "cycleHintAt": "매일 {time} 자동 초기화",
+    "shareApp": "이 도구 공유",
+    "shareText": "외출 전 딸깍 소리와 타임스탬프로 안심 확인하는 기계식 스위치판.",
+    "shareCopied": "링크가 복사되었습니다",
+    "shareCopyFailed": "아래 링크를 복사하세요",
+    "urlInputLabel": "도구 주소",
+    "prefsTitle": "환경설정",
+    "soundLabel": "기계식 딸깍 소리",
+    "soundTest": "테스트",
+    "soundNote": "Web Audio로 기기에서 직접 합성합니다. 무음 모드에서는 소리가 나지 않을 수 있습니다.",
+    "autoResetLabel": "매일 아침 자동 초기화",
+    "autoResetOff": "끄기",
+    "autoResetNote": "지정한 아침 시간이 지나면 모든 스위치를 자동으로 초기화합니다.",
+    "editSwitchesTitle": "스위치 편집",
+    "editSwitchesHint": "1~6개 범위에서 이름을 바꾸거나 추가·삭제할 수 있습니다.",
+    "restoreDefaults": "기본 5개 복원",
+    "addSwitch": "스위치 추가",
+    "removeSwitch": "스위치 삭제",
+    "switchNamePlaceholder": "스위치 이름",
+    "newSwitchDefault": "전기 플러그",
+    "defaultsRestored": "기본 5개 항목으로 복원했습니다",
+    "maxSwitchesHint": "최대 6개까지 가능합니다.",
+    "minSwitchHint": "최소 1개는 남아야 합니다.",
+    "howToTitle": "사용 방법",
+    "howTo1": "오른쪽 레버를 눌러 스위치를 켭니다. 실수를 줄이도록 레버만 반응합니다.",
+    "howTo2": "켜면 녹색으로 바뀌고 정확한 시각이 기록됩니다.",
+    "howTo3": "전체 초기화는 두 번 눌러 실행하며 직후에 취소할 수 있습니다.",
+    "privacyNote": "모든 이름과 시각은 이 기기에만 저장되며 전송되지 않습니다.",
+    "swStove": "가스레인지",
+    "swAc": "에어컨",
+    "swDoor": "현관문 잠금",
+    "swWindow": "창문",
+    "swKeys": "열쇠와 지갑",
+    "iconFlame": "불꽃",
+    "iconAc": "에어컨",
+    "iconLock": "잠금",
+    "iconWindow": "창문",
+    "iconKey": "열쇠",
+    "iconPlug": "플러그",
+    "iconLight": "조명",
+    "iconWater": "수도"
+  },
+  "es": {
+    "name": "Español",
+    "appName": "Panel de Salida",
+    "appDesc": "Un tablero de interruptores mecánicos con clic sintético y hora exacta para salir de casa con tranquilidad.",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "otherApps": "Ver otras apps de TaiOne ↗",
+    "feedback": "Reportar problema / sugerencia / idea",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "fatalError": "Ocurrió un error inesperado.",
+    "recoverReset": "Restablecer y recargar",
+    "checklistLabel": "Tablero de salida",
+    "statusNone": "Listo para comprobar al salir",
+    "statusSome": "Comprobando",
+    "statusAll": "Todo listo · Buen viaje",
+    "checkedWord": "Revisado",
+    "uncheckedWord": "Pendiente",
+    "lastChecked": "Último",
+    "resetAll": "Reiniciar todo",
+    "resetConfirm": "Pulsa otra vez para reiniciar",
+    "resetDone": "Todos los interruptores reiniciados",
+    "autoResetNotice": "Reinicio automático matutino aplicado.",
+    "undo": "Deshacer",
+    "restored": "Horas anteriores restauradas",
+    "cycleHintOff": "Reinicio automático apagado",
+    "cycleHintAt": "Se reinicia a las {time}",
+    "shareApp": "Compartir esta herramienta",
+    "shareText": "Interruptores mecánicos con hora exacta para comprobar gas, aire, cerradura, ventanas y llaves.",
+    "shareCopied": "Enlace copiado",
+    "shareCopyFailed": "Copia el enlace de abajo",
+    "urlInputLabel": "URL de la herramienta",
+    "prefsTitle": "Preferencias",
+    "soundLabel": "Sonido mecánico de clic",
+    "soundTest": "Probar",
+    "soundNote": "Generado localmente con Web Audio. El modo silencio puede silenciar el sonido.",
+    "autoResetLabel": "Reinicio diario matutino",
+    "autoResetOff": "Desactivado",
+    "autoResetNote": "Limpia los interruptores cada mañana a partir de la hora elegida.",
+    "editSwitchesTitle": "Personalizar interruptores",
+    "editSwitchesHint": "Renombra o ajusta entre 1 y 6 interruptores. Se guarda solo en este dispositivo.",
+    "restoreDefaults": "Restaurar 5 iniciales",
+    "addSwitch": "Añadir interruptor",
+    "removeSwitch": "Quitar interruptor",
+    "switchNamePlaceholder": "Nombre",
+    "newSwitchDefault": "Enchufes",
+    "defaultsRestored": "5 interruptores restaurados",
+    "maxSwitchesHint": "Máximo 6 interruptores.",
+    "minSwitchHint": "Deja al menos 1 interruptor.",
+    "howToTitle": "Cómo usar",
+    "howTo1": "Activa cada palanca antes de salir. Solo la palanca responde para evitar toques accidentales.",
+    "howTo2": "Cada interruptor se pone verde y registra la hora exacta para tranquilizarte en camino.",
+    "howTo3": "Pulsa dos veces para reiniciar todo; puedes deshacer inmediatamente.",
+    "privacyNote": "Los nombres y marcas de hora se guardan únicamente en este dispositivo.",
+    "swStove": "Cocina de gas",
+    "swAc": "Aire acondicionado",
+    "swDoor": "Cerrojo",
+    "swWindow": "Ventanas",
+    "swKeys": "Llaves y cartera",
+    "iconFlame": "Llama",
+    "iconAc": "Aire",
+    "iconLock": "Cerradura",
+    "iconWindow": "Ventana",
+    "iconKey": "Llave",
+    "iconPlug": "Enchufe",
+    "iconLight": "Luz",
+    "iconWater": "Agua"
+  },
+  "pt": {
+    "name": "Português",
+    "appName": "Painel de Saída",
+    "appDesc": "Um painel de interruptores mecânicos com clique sintético e horário exato para sair de casa tranquilo.",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "otherApps": "Ver outros apps de TaiOne ↗",
+    "feedback": "Relatar problema / sugestão / ideia",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "fatalError": "Algo deu errado.",
+    "recoverReset": "Redefinir e recarregar",
+    "checklistLabel": "Painel de verificação de saída",
+    "statusNone": "Pronto para conferir antes de sair",
+    "statusSome": "Conferindo",
+    "statusAll": "Tudo certo · Pode sair",
+    "checkedWord": "Conferido",
+    "uncheckedWord": "Pendente",
+    "lastChecked": "Último",
+    "resetAll": "Redefinir tudo",
+    "resetConfirm": "Toque novamente para zerar",
+    "resetDone": "Todos os interruptores zerados",
+    "autoResetNotice": "Reinicio automático da manhã realizado.",
+    "undo": "Desfazer",
+    "restored": "Registros restaurados",
+    "cycleHintOff": "Reinicio automático desligado",
+    "cycleHintAt": "Reinicia diariamente às {time}",
+    "shareApp": "Compartilhar ferramenta",
+    "shareText": "Interruptores mecânicos com clique e horário exato antes de sair de casa.",
+    "shareCopied": "Link copiado",
+    "shareCopyFailed": "Copie o link abaixo",
+    "urlInputLabel": "URL da ferramenta",
+    "prefsTitle": "Preferências",
+    "soundLabel": "Som mecânico de clique",
+    "soundTest": "Testar",
+    "soundNote": "Sintetizado localmente com Web Audio. O modo silencioso pode silenciar o clique.",
+    "autoResetLabel": "Reinicio automático matinal",
+    "autoResetOff": "Desligado",
+    "autoResetNote": "Zera todos os interruptores automaticamente após o horário escolhido.",
+    "editSwitchesTitle": "Personalizar interruptores",
+    "editSwitchesHint": "Renomeie ou ajuste entre 1 e 6 interruptores. Salvo apenas neste aparelho.",
+    "restoreDefaults": "Restaurar 5 padrões",
+    "addSwitch": "Adicionar",
+    "removeSwitch": "Remover",
+    "switchNamePlaceholder": "Nome",
+    "newSwitchDefault": "Tomadas",
+    "defaultsRestored": "5 interruptores restaurados",
+    "maxSwitchesHint": "Máximo de 6 interruptores.",
+    "minSwitchHint": "Mantenha ao menos 1 interruptor.",
+    "howToTitle": "Como usar",
+    "howTo1": "Ligue cada alavanca antes de sair. Apenas a alavanca responde para evitar toques acidentais.",
+    "howTo2": "Ao ligar, o indicador fica verde e grava a hora exata.",
+    "howTo3": "Toque duas vezes para zerar tudo; é possível desfazer logo em seguida.",
+    "privacyNote": "Todos os dados ficam somente neste dispositivo, sem envio externo.",
+    "swStove": "Fogão a gás",
+    "swAc": "Ar-condicionado",
+    "swDoor": "Tranca da porta",
+    "swWindow": "Janelas",
+    "swKeys": "Chaves e carteira",
+    "iconFlame": "Chama",
+    "iconAc": "Ar",
+    "iconLock": "Tranca",
+    "iconWindow": "Janela",
+    "iconKey": "Chave",
+    "iconPlug": "Tomada",
+    "iconLight": "Luz",
+    "iconWater": "Água"
+  },
+  "fr": {
+    "name": "Français",
+    "appName": "Tableau de Départ",
+    "appDesc": "Un tableau d’interrupteurs mécaniques avec clic synthétisé et horodatage précis avant de quitter la maison.",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "otherApps": "Voir les autres apps de TaiOne ↗",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "fatalError": "Une erreur est survenue.",
+    "recoverReset": "Réinitialiser et recharger",
+    "checklistLabel": "Tableau de vérification",
+    "statusNone": "Prêt à vérifier avant de sortir",
+    "statusSome": "En cours",
+    "statusAll": "Tout est vérifié · Bon départ",
+    "checkedWord": "Vérifié",
+    "uncheckedWord": "À vérifier",
+    "lastChecked": "Dernier",
+    "resetAll": "Tout réinitialiser",
+    "resetConfirm": "Appuyez encore pour réinitialiser",
+    "resetDone": "Tous les interrupteurs réinitialisés",
+    "autoResetNotice": "Réinitialisation automatique du matin effectuée.",
+    "undo": "Annuler",
+    "restored": "Horodatages restaurés",
+    "cycleHintOff": "Réinitialisation auto désactivée",
+    "cycleHintAt": "Réinitialisation auto à {time}",
+    "shareApp": "Partager cet outil",
+    "shareText": "Interrupteurs mécaniques horodatés pour vérifier gaz, clim, serrure, fenêtres et clés.",
+    "shareCopied": "Lien copié",
+    "shareCopyFailed": "Copiez le lien ci-dessous",
+    "urlInputLabel": "URL de l’outil",
+    "prefsTitle": "Préférences",
+    "soundLabel": "Clic mécanique",
+    "soundTest": "Tester",
+    "soundNote": "Synthétisé localement via Web Audio. Le mode silencieux peut couper le son.",
+    "autoResetLabel": "Réinitialisation matinale",
+    "autoResetOff": "Désactivée",
+    "autoResetNote": "Remet automatiquement les interrupteurs à zéro après l’heure choisie.",
+    "editSwitchesTitle": "Personnaliser les interrupteurs",
+    "editSwitchesHint": "Renommez ou ajustez de 1 à 6 interrupteurs. Enregistrement local automatique.",
+    "restoreDefaults": "Rétablir les 5 par défaut",
+    "addSwitch": "Ajouter",
+    "removeSwitch": "Supprimer",
+    "switchNamePlaceholder": "Nom",
+    "newSwitchDefault": "Prises",
+    "defaultsRestored": "5 interrupteurs par défaut rétablis",
+    "maxSwitchesHint": "6 interrupteurs maximum.",
+    "minSwitchHint": "Conservez au moins 1 interrupteur.",
+    "howToTitle": "Mode d’emploi",
+    "howTo1": "Basculez chaque levier avant de partir. Seul le levier réagit afin d’éviter les appuis accidentels.",
+    "howTo2": "Un interrupteur validé passe au vert avec l’heure exacte.",
+    "howTo3": "Touchez deux fois pour réinitialiser ; possibilité d’annuler juste après.",
+    "privacyNote": "Les noms et horaires restent uniquement sur votre appareil.",
+    "swStove": "Cuisinière à gaz",
+    "swAc": "Climatisation",
+    "swDoor": "Verrou de porte",
+    "swWindow": "Fenêtres",
+    "swKeys": "Clés et portefeuille",
+    "iconFlame": "Flamme",
+    "iconAc": "Clim",
+    "iconLock": "Serrure",
+    "iconWindow": "Fenêtre",
+    "iconKey": "Clé",
+    "iconPlug": "Prise",
+    "iconLight": "Lumière",
+    "iconWater": "Eau"
+  },
+  "de": {
+    "name": "Deutsch",
+    "appName": "Ausgangs-Schalter",
+    "appDesc": "Mechanische Kippschaltertafel mit Klicksound und exakter Uhrzeit für einen entspannten Weg aus dem Haus.",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "otherApps": "Weitere Apps von TaiOne ↗",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "fatalError": "Ein Fehler ist aufgetreten.",
+    "recoverReset": "Zurücksetzen & neu laden",
+    "checklistLabel": "Ausgangs-Checkliste",
+    "statusNone": "Vor dem Verlassen prüfen",
+    "statusSome": "Prüfung läuft",
+    "statusAll": "Alles geprüft · Gute Fahrt",
+    "checkedWord": "Geprüft",
+    "uncheckedWord": "Offen",
+    "lastChecked": "Zuletzt",
+    "resetAll": "Alle zurücksetzen",
+    "resetConfirm": "Zum Bestätigen erneut tippen",
+    "resetDone": "Alle Schalter zurückgesetzt",
+    "autoResetNotice": "Morgens automatisch zurückgesetzt.",
+    "undo": "Rückgängig",
+    "restored": "Zeitstempel wiederhergestellt",
+    "cycleHintOff": "Auto-Reset aus",
+    "cycleHintAt": "Auto-Reset täglich um {time}",
+    "shareApp": "Dieses Tool teilen",
+    "shareText": "Mechanische Kippschalter mit exaktem Zeitstempel vor dem Verlassen des Hauses.",
+    "shareCopied": "Link kopiert",
+    "shareCopyFailed": "Link unten kopieren",
+    "urlInputLabel": "Tool-URL",
+    "prefsTitle": "Einstellungen",
+    "soundLabel": "Mechanischer Klickton",
+    "soundTest": "Test",
+    "soundNote": "Lokal per Web Audio erzeugt. Stummschaltung kann den Ton deaktivieren.",
+    "autoResetLabel": "Täglicher Morgen-Reset",
+    "autoResetOff": "Aus",
+    "autoResetNote": "Setzt alle Schalter nach der gewählten Morgenstunde automatisch zurück.",
+    "editSwitchesTitle": "Schalter anpassen",
+    "editSwitchesHint": "1 bis 6 Schalter umbenennen, hinzufügen oder entfernen. Speicherung lokal.",
+    "restoreDefaults": "Standard 5 laden",
+    "addSwitch": "Hinzufügen",
+    "removeSwitch": "Entfernen",
+    "switchNamePlaceholder": "Schaltername",
+    "newSwitchDefault": "Stecker",
+    "defaultsRestored": "Standardwerte wiederhergestellt",
+    "maxSwitchesHint": "Maximal 6 Schalter.",
+    "minSwitchHint": "Mindestens 1 Schalter erforderlich.",
+    "howToTitle": "Anleitung",
+    "howTo1": "Schalte jeden Hebel vor dem Gehen ein. Nur der Hebel reagiert, um Fehlbedienung zu vermeiden.",
+    "howTo2": "Bestätigte Schalter leuchten grün und speichern die exakte Uhrzeit.",
+    "howTo3": "Zweimal tippen zum Zurücksetzen; direkt danach kannst du es rückgängig machen.",
+    "privacyNote": "Alle Namen und Zeitstempel bleiben ausschließlich auf diesem Gerät.",
+    "swStove": "Gasherd",
+    "swAc": "Klimaanlage",
+    "swDoor": "Haustürschloss",
+    "swWindow": "Fenster",
+    "swKeys": "Schlüssel & Geldbörse",
+    "iconFlame": "Flamme",
+    "iconAc": "Klima",
+    "iconLock": "Schloss",
+    "iconWindow": "Fenster",
+    "iconKey": "Schlüssel",
+    "iconPlug": "Stecker",
+    "iconLight": "Licht",
+    "iconWater": "Wasser"
+  },
+  "it": {
+    "name": "Italiano",
+    "appName": "Pannello Uscita",
+    "appDesc": "Interruttori meccanici con clic sintetizzato e orario esatto per uscire di casa serenamente.",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "otherApps": "Altre app di TaiOne ↗",
+    "feedback": "Segnala problema / suggerimento / idea",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "fatalError": "Si è verificato un errore.",
+    "recoverReset": "Ripristina e ricarica",
+    "checklistLabel": "Pannello di controllo uscita",
+    "statusNone": "Pronto per il controllo",
+    "statusSome": "Controllo in corso",
+    "statusAll": "Tutto controllato · Via libera",
+    "checkedWord": "Controllato",
+    "uncheckedWord": "Da fare",
+    "lastChecked": "Ultimo",
+    "resetAll": "Azzera tutto",
+    "resetConfirm": "Tocca di nuovo per azzerare",
+    "resetDone": "Tutti gli interruttori azzerati",
+    "autoResetNotice": "Azzeramento automatico mattutino eseguito.",
+    "undo": "Annulla",
+    "restored": "Orari precedenti ripristinati",
+    "cycleHintOff": "Reset automatico disattivato",
+    "cycleHintAt": "Reset automatico alle {time}",
+    "shareApp": "Condividi strumento",
+    "shareText": "Interruttori meccanici con clic e ora esatta per controllare casa prima di uscire.",
+    "shareCopied": "Link copiato",
+    "shareCopyFailed": "Copia il link qui sotto",
+    "urlInputLabel": "URL strumento",
+    "prefsTitle": "Preferenze",
+    "soundLabel": "Suono meccanico",
+    "soundTest": "Prova",
+    "soundNote": "Generato localmente con Web Audio. La modalità silenziosa può azzerare il volume.",
+    "autoResetLabel": "Reset mattutino automatico",
+    "autoResetOff": "Disattivato",
+    "autoResetNote": "Azzera automaticamente ogni mattina dopo l’orario scelto.",
+    "editSwitchesTitle": "Personalizza interruttori",
+    "editSwitchesHint": "Rinomina o gestisci da 1 a 6 interruttori salvati localmente.",
+    "restoreDefaults": "Ripristina i 5 iniziali",
+    "addSwitch": "Aggiungi",
+    "removeSwitch": "Rimuovi",
+    "switchNamePlaceholder": "Nome",
+    "newSwitchDefault": "Prese",
+    "defaultsRestored": "5 interruttori ripristinati",
+    "maxSwitchesHint": "Massimo 6 interruttori.",
+    "minSwitchHint": "Mantieni almeno 1 interruttore.",
+    "howToTitle": "Come si usa",
+    "howTo1": "Aziona ogni leva prima di uscire. Solo la leva risponde ai tocchi.",
+    "howTo2": "L’interruttore diventa verde con l’orario esatto di conferma.",
+    "howTo3": "Tocca due volte per azzerare tutto; puoi annullare subito dopo.",
+    "privacyNote": "Nomi e orari restano solo sul tuo dispositivo.",
+    "swStove": "Fornello a gas",
+    "swAc": "Climatizzatore",
+    "swDoor": "Mandata porta",
+    "swWindow": "Finestre",
+    "swKeys": "Chiavi e portafoglio",
+    "iconFlame": "Fiamma",
+    "iconAc": "Aria",
+    "iconLock": "Serratura",
+    "iconWindow": "Finestra",
+    "iconKey": "Chiave",
+    "iconPlug": "Presa",
+    "iconLight": "Luce",
+    "iconWater": "Acqua"
+  },
+  "ru": {
+    "name": "Русский",
+    "appName": "Пульт выхода",
+    "appDesc": "Панель механических тумблеров со щелчком и точным временем проверки перед выходом из дома.",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "otherApps": "Другие приложения TaiOne ↗",
+    "feedback": "Сообщить о проблеме / идея / пожелание",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "fatalError": "Произошла ошибка.",
+    "recoverReset": "Сбросить и перезагрузить",
+    "checklistLabel": "Панель проверки перед выходом",
+    "statusNone": "Проверьте пункты перед выходом",
+    "statusSome": "Идёт проверка",
+    "statusAll": "Всё проверено · Можно выходить",
+    "checkedWord": "Готово",
+    "uncheckedWord": "Не отмечено",
+    "lastChecked": "Посл.",
+    "resetAll": "Сбросить всё",
+    "resetConfirm": "Нажмите ещё раз для сброса",
+    "resetDone": "Все тумблеры сброшены",
+    "autoResetNotice": "Утренний автосброс выполнен.",
+    "undo": "Отменить",
+    "restored": "Время проверок восстановлено",
+    "cycleHintOff": "Автосброс выключен",
+    "cycleHintAt": "Автосброс ежедневно в {time}",
+    "shareApp": "Поделиться инструментом",
+    "shareText": "Механические тумблеры со щелчком и точным временем перед выходом из дома.",
+    "shareCopied": "Ссылка скопирована",
+    "shareCopyFailed": "Скопируйте ссылку ниже",
+    "urlInputLabel": "Адрес инструмента",
+    "prefsTitle": "Настройки",
+    "soundLabel": "Звук щелчка",
+    "soundTest": "Тест",
+    "soundNote": "Синтезируется локально через Web Audio. Беззвучный режим может отключить звук.",
+    "autoResetLabel": "Ежедневный утренний сброс",
+    "autoResetOff": "Выкл.",
+    "autoResetNote": "Автоматически сбрасывает все тумблеры после указанного утреннего часа.",
+    "editSwitchesTitle": "Настройка тумблеров",
+    "editSwitchesHint": "От 1 до 6 пунктов. Изменения сохраняются только на этом устройстве.",
+    "restoreDefaults": "Вернуть 5 стандартных",
+    "addSwitch": "Добавить",
+    "removeSwitch": "Удалить",
+    "switchNamePlaceholder": "Название",
+    "newSwitchDefault": "Розетки",
+    "defaultsRestored": "Восстановлены 5 стандартных пунктов",
+    "maxSwitchesHint": "Максимум 6 тумблеров.",
+    "minSwitchHint": "Оставьте хотя бы 1 тумблер.",
+    "howToTitle": "Как пользоваться",
+    "howTo1": "Переключайте рычаги перед выходом. Срабатывает только сам рычаг.",
+    "howTo2": "Включённый пункт зеленеет и фиксирует точное время.",
+    "howTo3": "Два нажатия сбрасывают всё; сразу после можно отменить сброс.",
+    "privacyNote": "Все названия и метки времени хранятся только локально.",
+    "swStove": "Газовая плита",
+    "swAc": "Кондиционер",
+    "swDoor": "Дверной замок",
+    "swWindow": "Окна",
+    "swKeys": "Ключи и кошелёк",
+    "iconFlame": "Огонь",
+    "iconAc": "Климат",
+    "iconLock": "Замок",
+    "iconWindow": "Окно",
+    "iconKey": "Ключ",
+    "iconPlug": "Розетка",
+    "iconLight": "Свет",
+    "iconWater": "Вода"
+  },
+  "tr": {
+    "name": "Türkçe",
+    "appName": "Çıkış Anahtarı",
+    "appDesc": "Evden çıkmadan önce tıklama sesi ve tam saat damgası ile güven veren mekanik anahtar paneli.",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "otherApps": "TaiOne’un diğer uygulamaları ↗",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "fatalError": "Bir hata oluştu.",
+    "recoverReset": "Sıfırla ve yenile",
+    "checklistLabel": "Çıkış kontrol paneli",
+    "statusNone": "Çıkmadan önce kontrol et",
+    "statusSome": "Kontrol ediliyor",
+    "statusAll": "Tümü tamam · İyi yolculuklar",
+    "checkedWord": "Tamam",
+    "uncheckedWord": "Bekliyor",
+    "lastChecked": "Son",
+    "resetAll": "Tümünü sıfırla",
+    "resetConfirm": "Sıfırlamak için tekrar dokun",
+    "resetDone": "Tüm anahtarlar sıfırlandı",
+    "autoResetNotice": "Sabah otomatik sıfırlandı.",
+    "undo": "Geri al",
+    "restored": "Önceki saatler geri yüklendi",
+    "cycleHintOff": "Otomatik sıfırlama kapalı",
+    "cycleHintAt": "Her gün {time} saatinde sıfırlanır",
+    "shareApp": "Bu aracı paylaş",
+    "shareText": "Evden çıkmadan ocak, klima, kilit, pencere ve anahtarları saat damgasıyla kontrol edin.",
+    "shareCopied": "Bağlantı kopyalandı",
+    "shareCopyFailed": "Aşağıdaki bağlantıyı kopyalayın",
+    "urlInputLabel": "Araç bağlantısı",
+    "prefsTitle": "Tercihler",
+    "soundLabel": "Mekanik tık sesi",
+    "soundTest": "Dene",
+    "soundNote": "Web Audio ile yerel olarak üretilir. Sessiz mod sesi kapatabilir.",
+    "autoResetLabel": "Günlük sabah sıfırlama",
+    "autoResetOff": "Kapalı",
+    "autoResetNote": "Seçilen saatten sonra her sabah tüm anahtarları otomatik sıfırlar.",
+    "editSwitchesTitle": "Anahtarları düzenle",
+    "editSwitchesHint": "1 ile 6 arasında anahtar ekleyin veya yeniden adlandırın.",
+    "restoreDefaults": "Varsayılan 5 öğe",
+    "addSwitch": "Ekle",
+    "removeSwitch": "Kaldır",
+    "switchNamePlaceholder": "Anahtar adı",
+    "newSwitchDefault": "Prizler",
+    "defaultsRestored": "Varsayılan 5 anahtar geri yüklendi",
+    "maxSwitchesHint": "En fazla 6 anahtar.",
+    "minSwitchHint": "En az 1 anahtar kalmalı.",
+    "howToTitle": "Nasıl kullanılır",
+    "howTo1": "Çıkmadan önce sağdaki kolları açın. Yanlışlıkla basmayı önlemek için yalnızca kol tepki verir.",
+    "howTo2": "Açılan anahtar yeşile döner ve tam saati kaydeder.",
+    "howTo3": "Sıfırlamak için iki kez dokunun; ardından geri alabilirsiniz.",
+    "privacyNote": "Tüm adlar ve saatler yalnızca cihazınızda saklanır.",
+    "swStove": "Gaz ocağı",
+    "swAc": "Klima",
+    "swDoor": "Kapı kilidi",
+    "swWindow": "Pencereler",
+    "swKeys": "Anahtar ve cüzdan",
+    "iconFlame": "Alev",
+    "iconAc": "Klima",
+    "iconLock": "Kilit",
+    "iconWindow": "Pencere",
+    "iconKey": "Anahtar",
+    "iconPlug": "Priz",
+    "iconLight": "Işık",
+    "iconWater": "Su"
+  },
+  "ar": {
+    "name": "العربية",
+    "appName": "لوحة الخروج",
+    "appDesc": "لوحة مفاتيح ميكانيكية بصوت نقرة ووقت دقيق للاطمئنان قبل مغادرة المنزل دون اتصال.",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "otherApps": "تطبيقات TaiOne الأخرى ↗",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "fatalError": "حدث خطأ غير متوقع.",
+    "recoverReset": "إعادة تعيين وتحميل",
+    "checklistLabel": "لوحة التحقق قبل الخروج",
+    "statusNone": "جاهز للتحقق قبل المغادرة",
+    "statusSome": "جارٍ التحقق",
+    "statusAll": "تم التحقق من الكل · بالتوفيق",
+    "checkedWord": "تم التحقق",
+    "uncheckedWord": "غير مؤكد",
+    "lastChecked": "آخر",
+    "resetAll": "إعادة ضبط الكل",
+    "resetConfirm": "اضغط مرة أخرى للتأكيد",
+    "resetDone": "تمت إعادة ضبط جميع المفاتيح",
+    "autoResetNotice": "تمت إعادة الضبط التلقائي للصباح الجديد.",
+    "undo": "تراجع",
+    "restored": "تمت استعادة الأوقات السابقة",
+    "cycleHintOff": "إعادة الضبط التلقائي متوقفة",
+    "cycleHintAt": "إعادة ضبط يومية الساعة {time}",
+    "shareApp": "مشاركة هذه الأداة",
+    "shareText": "مفاتيح ميكانيكية بصوت نقرة ووقت دقيق للاطمئنان قبل الخروج.",
+    "shareCopied": "تم نسخ الرابط",
+    "shareCopyFailed": "انسخ الرابط أدناه",
+    "urlInputLabel": "رابط الأداة",
+    "prefsTitle": "التفضيلات",
+    "soundLabel": "صوت النقرة الميكانيكية",
+    "soundTest": "تجربة",
+    "soundNote": "يُولَّد محليًا عبر Web Audio. قد يكتم الوضع الصامت الصوت.",
+    "autoResetLabel": "إعادة الضبط الصباحية",
+    "autoResetOff": "إيقاف",
+    "autoResetNote": "يمسح المفاتيح تلقائيًا بعد الساعة المختارة كل صباح.",
+    "editSwitchesTitle": "تخصيص المفاتيح",
+    "editSwitchesHint": "عدّل الأسماء أو أضف بين 1 و6 مفاتيح محفوظة محليًا.",
+    "restoreDefaults": "استعادة الـ 5 الافتراضية",
+    "addSwitch": "إضافة مفتاح",
+    "removeSwitch": "حذف",
+    "switchNamePlaceholder": "اسم المفتاح",
+    "newSwitchDefault": "القوابس",
+    "defaultsRestored": "تمت استعادة المفاتيح الخمسة",
+    "maxSwitchesHint": "الحد الأقصى 6 مفاتيح.",
+    "minSwitchHint": "يجب الإبقاء على مفتاح واحد على الأقل.",
+    "howToTitle": "طريقة الاستخدام",
+    "howTo1": "شغّل كل ذراع قبل المغادرة. الذراع وحده يستجيب لمنع اللمس العرضي.",
+    "howTo2": "يتحول المفتاح إلى الأخضر ويُسجّل الوقت الدقيق.",
+    "howTo3": "اضغط مرتين لإعادة الضبط مع إمكانية التراجع فورًا.",
+    "privacyNote": "تبقى جميع الأسماء والأوقات على جهازك فقط.",
+    "swStove": "موقد الغاز",
+    "swAc": "المكيّف",
+    "swDoor": "قفل الباب",
+    "swWindow": "النوافذ",
+    "swKeys": "المفاتيح والمحفظة",
+    "iconFlame": "شعلة",
+    "iconAc": "تبريد",
+    "iconLock": "قفل",
+    "iconWindow": "نافذة",
+    "iconKey": "مفتاح",
+    "iconPlug": "قابس",
+    "iconLight": "إضاءة",
+    "iconWater": "مياه"
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "appName": "निकास स्विच बोर्ड",
+    "appDesc": "घर से निकलने से पहले सटीक समय और क्लिक ध्वनि के साथ तसल्ली देने वाला ऑफ़लाइन स्विच बोर्ड।",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "otherApps": "TaiOne के अन्य ऐप ↗",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "fatalError": "कुछ गड़बड़ हो गई।",
+    "recoverReset": "रीसेट करें और रीलोड करें",
+    "checklistLabel": "निकास स्विच बोर्ड",
+    "statusNone": "निकलने से पहले जाँचें",
+    "statusSome": "जाँच जारी है",
+    "statusAll": "सब जाँच लिया · शुभ यात्रा",
+    "checkedWord": "जाँचा गया",
+    "uncheckedWord": "बाकी",
+    "lastChecked": "अंतिम",
+    "resetAll": "सब रीसेट करें",
+    "resetConfirm": "रीसेट के लिए फिर टैप करें",
+    "resetDone": "सभी स्विच रीसेट हुए",
+    "autoResetNotice": "सुबह के लिए अपने आप रीसेट हुआ।",
+    "undo": "पूर्ववत करें",
+    "restored": "पिछला समय बहाल हुआ",
+    "cycleHintOff": "ऑटो-रीसेट बंद",
+    "cycleHintAt": "रोज़ {time} बजे ऑटो-रीसेट",
+    "shareApp": "यह टूल साझा करें",
+    "shareText": "गैस, एसी, ताला, खिड़की और चाबी की क्लिक ध्वनि व सटीक समय के साथ जाँच।",
+    "shareCopied": "लिंक कॉपी हो गया",
+    "shareCopyFailed": "नीचे दिया लिंक कॉपी करें",
+    "urlInputLabel": "टूल URL",
+    "prefsTitle": "प्राथमिकताएँ",
+    "soundLabel": "क्लिक ध्वनि",
+    "soundTest": "सुनें",
+    "soundNote": "Web Audio द्वारा स्थानीय रूप से बनाई जाती है। साइलेंट मोड में आवाज़ बंद रह सकती है।",
+    "autoResetLabel": "रोज़ सुबह ऑटो-रीसेट",
+    "autoResetOff": "बंद",
+    "autoResetNote": "तय समय के बाद हर सुबह सभी स्विच साफ़ कर देता है।",
+    "editSwitchesTitle": "स्विच बदलें",
+    "editSwitchesHint": "1 से 6 स्विच तक नाम बदलें, जोड़ें या हटाएँ।",
+    "restoreDefaults": "डिफ़ॉल्ट 5 वापस लाएँ",
+    "addSwitch": "जोड़ें",
+    "removeSwitch": "हटाएँ",
+    "switchNamePlaceholder": "नाम",
+    "newSwitchDefault": "प्लग",
+    "defaultsRestored": "डिफ़ॉल्ट 5 स्विच बहाल हुए",
+    "maxSwitchesHint": "अधिकतम 6 स्विच।",
+    "minSwitchHint": "कम से कम 1 स्विच रखें।",
+    "howToTitle": "उपयोग कैसे करें",
+    "howTo1": "निकलने से पहले दाएँ लीवर को ऑन करें। गलती रोकने को केवल लीवर काम करता है।",
+    "howTo2": "ऑन होते ही हरा रंग और सटीक समय दर्ज होता है।",
+    "howTo3": "रीसेट के लिए दो बार टैप करें; तुरंत बाद पूर्ववत कर सकते हैं।",
+    "privacyNote": "सभी नाम और समय केवल आपके डिवाइस में सहेजे जाते हैं।",
+    "swStove": "गैस चूल्हा",
+    "swAc": "एसी",
+    "swDoor": "मुख्य दरवाज़े का ताला",
+    "swWindow": "खिड़कियाँ",
+    "swKeys": "चाबी व बटुआ",
+    "iconFlame": "आग",
+    "iconAc": "एसी",
+    "iconLock": "ताला",
+    "iconWindow": "खिड़की",
+    "iconKey": "चाबी",
+    "iconPlug": "प्लग",
+    "iconLight": "लाइट",
+    "iconWater": "पानी"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "appName": "বের হওয়ার সুইচ বোর্ড",
+    "appDesc": "বাড়ি ছাড়ার আগে ক্লিক শব্দ ও সঠিক সময়সহ নিশ্চিন্ত থাকার অফলাইন সুইচ বোর্ড।",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "otherApps": "TaiOne-এর অন্য অ্যাপ ↗",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "fatalError": "একটি ত্রুটি ঘটেছে।",
+    "recoverReset": "রিসেট ও রিলোড",
+    "checklistLabel": "বের হওয়ার সুইচ বোর্ড",
+    "statusNone": "বের হওয়ার আগে যাচাই করুন",
+    "statusSome": "যাচাই চলছে",
+    "statusAll": "সব যাচাই হয়েছে · নিশ্চিন্ত থাকুন",
+    "checkedWord": "যাচাই হয়েছে",
+    "uncheckedWord": "বাকি",
+    "lastChecked": "সর্বশেষ",
+    "resetAll": "সব রিসেট",
+    "resetConfirm": "আবার চাপুন রিসেট করতে",
+    "resetDone": "সব সুইচ রিসেট হয়েছে",
+    "autoResetNotice": "সকালে স্বয়ংক্রিয়ভাবে রিসেট হয়েছে।",
+    "undo": "পূর্বাবস্থায় ফিরুন",
+    "restored": "আগের সময় ফিরে এসেছে",
+    "cycleHintOff": "স্বয়ংক্রিয় রিসেট বন্ধ",
+    "cycleHintAt": "প্রতিদিন {time}-এ অটো-রিসেট",
+    "shareApp": "টুলটি শেয়ার করুন",
+    "shareText": "বের হওয়ার আগে গ্যাস, এসি, তালা, জানালা ও চাবি সময়সহ যাচাই করুন।",
+    "shareCopied": "লিঙ্ক কপি হয়েছে",
+    "shareCopyFailed": "নিচের লিঙ্কটি কপি করুন",
+    "urlInputLabel": "টুলের URL",
+    "prefsTitle": "পছন্দসমূহ",
+    "soundLabel": "ক্লিক শব্দ",
+    "soundTest": "শুনুন",
+    "soundNote": "Web Audio দিয়ে ডিভাইসেই তৈরি হয়। সাইলেন্ট মোডে শব্দ বন্ধ থাকতে পারে।",
+    "autoResetLabel": "সকালের অটো-রিসেট",
+    "autoResetOff": "বন্ধ",
+    "autoResetNote": "নির্ধারিত সময়ের পরে প্রতিদিন সকালে সব সুইচ রিসেট হয়।",
+    "editSwitchesTitle": "সুইচ সম্পাদনা",
+    "editSwitchesHint": "১ থেকে ৬টি সুইচ নাম পরিবর্তন বা যোগ-বিয়োগ করুন।",
+    "restoreDefaults": "আগের ৫টি ফিরিয়ে আনুন",
+    "addSwitch": "যোগ করুন",
+    "removeSwitch": "মুছুন",
+    "switchNamePlaceholder": "নাম",
+    "newSwitchDefault": "প্লাগ",
+    "defaultsRestored": "৫টি ডিফল্ট সুইচ ফিরে এসেছে",
+    "maxSwitchesHint": "সর্বোচ্চ ৬টি সুইচ।",
+    "minSwitchHint": "অন্তত ১টি সুইচ রাখুন।",
+    "howToTitle": "ব্যবহারবিধি",
+    "howTo1": "বের হওয়ার আগে ডানদিকের লিভার চালু করুন। ভুল চাপ ঠেকাতে শুধু লিভারই কাজ করে।",
+    "howTo2": "চালু করলে সবুজ হয় এবং সঠিক সময় বসে।",
+    "howTo3": "রিসেট করতে দুবার চাপুন; পরেই পূর্বাবস্থায় ফেরানো যায়।",
+    "privacyNote": "সব নাম ও সময় কেবল আপনার ডিভাইসেই থাকে।",
+    "swStove": "গ্যাসের চুলা",
+    "swAc": "এসি",
+    "swDoor": "দরজার তালা",
+    "swWindow": "জানালা",
+    "swKeys": "চাবি ও মানিব্যাগ",
+    "iconFlame": "আগুন",
+    "iconAc": "এসি",
+    "iconLock": "তালা",
+    "iconWindow": "জানালা",
+    "iconKey": "চাবি",
+    "iconPlug": "প্লাগ",
+    "iconLight": "আলো",
+    "iconWater": "পানি"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "appName": "Papan Sakelar Keluar",
+    "appDesc": "Papan sakelar mekanis dengan bunyi klik dan waktu pasti untuk ketenangan sebelum meninggalkan rumah.",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "otherApps": "Lihat aplikasi TaiOne lainnya ↗",
+    "feedback": "Laporkan masalah / saran / ide aplikasi",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "fatalError": "Terjadi kesalahan.",
+    "recoverReset": "Reset & Muat ulang",
+    "checklistLabel": "Papan cek sebelum keluar",
+    "statusNone": "Siap dicek sebelum keluar",
+    "statusSome": "Sedang dicek",
+    "statusAll": "Semua aman · Silakan jalan",
+    "checkedWord": "Sudah",
+    "uncheckedWord": "Belum",
+    "lastChecked": "Terakhir",
+    "resetAll": "Reset semua",
+    "resetConfirm": "Ketuk lagi untuk reset",
+    "resetDone": "Semua sakelar direset",
+    "autoResetNotice": "Otomatis direset untuk pagi ini.",
+    "undo": "Urungkan",
+    "restored": "Catatan waktu dipulihkan",
+    "cycleHintOff": "Reset otomatis mati",
+    "cycleHintAt": "Reset otomatis tiap {time}",
+    "shareApp": "Bagikan alat ini",
+    "shareText": "Papan sakelar mekanis dengan klik dan waktu pasti sebelum keluar rumah.",
+    "shareCopied": "Tautan disalin",
+    "shareCopyFailed": "Salin tautan di bawah",
+    "urlInputLabel": "URL alat",
+    "prefsTitle": "Preferensi",
+    "soundLabel": "Suara klik mekanis",
+    "soundTest": "Coba",
+    "soundNote": "Dibuat lokal dengan Web Audio. Mode senyap dapat membisukan suara.",
+    "autoResetLabel": "Reset otomatis pagi",
+    "autoResetOff": "Mati",
+    "autoResetNote": "Mengosongkan sakelar otomatis setiap pagi setelah jam yang dipilih.",
+    "editSwitchesTitle": "Atur sakelar",
+    "editSwitchesHint": "Ubah nama atau kelola 1–6 sakelar secara lokal.",
+    "restoreDefaults": "Kembalikan 5 awal",
+    "addSwitch": "Tambah",
+    "removeSwitch": "Hapus",
+    "switchNamePlaceholder": "Nama sakelar",
+    "newSwitchDefault": "Colokan",
+    "defaultsRestored": "5 sakelar awal dipulihkan",
+    "maxSwitchesHint": "Maksimal 6 sakelar.",
+    "minSwitchHint": "Sisakan minimal 1 sakelar.",
+    "howToTitle": "Cara pakai",
+    "howTo1": "Nyalakan tuas sebelum keluar. Hanya tuas yang merespons agar tidak salah tekan.",
+    "howTo2": "Sakelar berubah hijau dan mencatat waktu pasti.",
+    "howTo3": "Ketuk dua kali untuk reset; bisa langsung diurungkan.",
+    "privacyNote": "Semua nama dan waktu hanya tersimpan di perangkat ini.",
+    "swStove": "Kompor gas",
+    "swAc": "AC",
+    "swDoor": "Kunci pintu",
+    "swWindow": "Jendela",
+    "swKeys": "Kunci & dompet",
+    "iconFlame": "Api",
+    "iconAc": "AC",
+    "iconLock": "Kunci",
+    "iconWindow": "Jendela",
+    "iconKey": "Kunci",
+    "iconPlug": "Colokan",
+    "iconLight": "Lampu",
+    "iconWater": "Air"
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "appName": "Bảng Công Tắc Ra Cửa",
+    "appDesc": "Bảng công tắc cơ khí với tiếng tách và dấu thời gian chính xác giúp yên tâm trước khi ra khỏi nhà.",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "otherApps": "Xem ứng dụng khác của TaiOne ↗",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "fatalError": "Đã xảy ra lỗi.",
+    "recoverReset": "Đặt lại & tải lại",
+    "checklistLabel": "Bảng kiểm tra trước khi ra cửa",
+    "statusNone": "Sẵn sàng kiểm tra trước khi đi",
+    "statusSome": "Đang kiểm tra",
+    "statusAll": "Đã xong hết · Yên tâm ra cửa",
+    "checkedWord": "Đã kiểm",
+    "uncheckedWord": "Chưa",
+    "lastChecked": "Cuối",
+    "resetAll": "Đặt lại tất cả",
+    "resetConfirm": "Chạm lần nữa để đặt lại",
+    "resetDone": "Đã đặt lại mọi công tắc",
+    "autoResetNotice": "Đã tự động đặt lại vào buổi sáng.",
+    "undo": "Hoàn tác",
+    "restored": "Đã khôi phục thời gian trước",
+    "cycleHintOff": "Tắt tự đặt lại",
+    "cycleHintAt": "Tự đặt lại lúc {time}",
+    "shareApp": "Chia sẻ công cụ này",
+    "shareText": "Công tắc cơ khí có tiếng tách và giờ chính xác để yên tâm trước khi ra cửa.",
+    "shareCopied": "Đã sao chép liên kết",
+    "shareCopyFailed": "Sao chép liên kết bên dưới",
+    "urlInputLabel": "Đường dẫn công cụ",
+    "prefsTitle": "Tùy chọn",
+    "soundLabel": "Âm thanh công tắc cơ",
+    "soundTest": "Nghe thử",
+    "soundNote": "Tạo cục bộ bằng Web Audio. Chế độ im lặng có thể tắt âm.",
+    "autoResetLabel": "Tự đặt lại mỗi sáng",
+    "autoResetOff": "Tắt",
+    "autoResetNote": "Tự xóa mọi công tắc sau giờ sáng đã chọn.",
+    "editSwitchesTitle": "Tùy chỉnh công tắc",
+    "editSwitchesHint": "Đổi tên hoặc chỉnh từ 1 đến 6 công tắc ngay trên thiết bị.",
+    "restoreDefaults": "Khôi phục 5 mặc định",
+    "addSwitch": "Thêm",
+    "removeSwitch": "Xóa",
+    "switchNamePlaceholder": "Tên công tắc",
+    "newSwitchDefault": "Ổ cắm điện",
+    "defaultsRestored": "Đã khôi phục 5 công tắc mặc định",
+    "maxSwitchesHint": "Tối đa 6 công tắc.",
+    "minSwitchHint": "Cần giữ ít nhất 1 công tắc.",
+    "howToTitle": "Cách dùng",
+    "howTo1": "Gạt cần bên phải trước khi ra cửa. Chỉ cần gạt nhận thao tác để tránh chạm nhầm.",
+    "howTo2": "Công tắc chuyển xanh và ghi chính xác giờ đã kiểm.",
+    "howTo3": "Chạm hai lần để đặt lại; có thể hoàn tác ngay sau đó.",
+    "privacyNote": "Mọi tên và mốc giờ chỉ lưu cục bộ trên thiết bị này.",
+    "swStove": "Bếp ga",
+    "swAc": "Điều hòa",
+    "swDoor": "Khóa cửa",
+    "swWindow": "Cửa sổ",
+    "swKeys": "Chìa khóa & ví",
+    "iconFlame": "Lửa",
+    "iconAc": "Điều hòa",
+    "iconLock": "Khóa",
+    "iconWindow": "Cửa sổ",
+    "iconKey": "Chìa",
+    "iconPlug": "Ổ cắm",
+    "iconLight": "Đèn",
+    "iconWater": "Nước"
+  },
+  "th": {
+    "name": "ไทย",
+    "appName": "แผงสวิตช์ก่อนออกบ้าน",
+    "appDesc": "แผงสวิตช์กลไกพร้อมเสียงคลิกและเวลาที่แม่นยำ ช่วยให้สบายใจก่อนออกจากบ้านแบบออฟไลน์",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "otherApps": "ดูแอปอื่นของ TaiOne ↗",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "fatalError": "เกิดข้อผิดพลาด",
+    "recoverReset": "รีเซ็ตและโหลดใหม่",
+    "checklistLabel": "แผงตรวจเช็กก่อนออกบ้าน",
+    "statusNone": "พร้อมตรวจเช็กก่อนออก",
+    "statusSome": "กำลังตรวจเช็ก",
+    "statusAll": "ครบแล้ว · ออกเดินทางอย่างสบายใจ",
+    "checkedWord": "ตรวจแล้ว",
+    "uncheckedWord": "ยังไม่ตรวจ",
+    "lastChecked": "ล่าสุด",
+    "resetAll": "รีเซ็ตทั้งหมด",
+    "resetConfirm": "แตะอีกครั้งเพื่อรีเซ็ต",
+    "resetDone": "รีเซ็ตสวิตช์ทั้งหมดแล้ว",
+    "autoResetNotice": "รีเซ็ตอัตโนมัติสำหรับเช้าวันใหม่แล้ว",
+    "undo": "เลิกทำ",
+    "restored": "กู้คืนเวลาเดิมแล้ว",
+    "cycleHintOff": "ปิดรีเซ็ตอัตโนมัติ",
+    "cycleHintAt": "รีเซ็ตอัตโนมัติทุกวัน {time}",
+    "shareApp": "แชร์เครื่องมือนี้",
+    "shareText": "แผงสวิตช์กลไกพร้อมเสียงคลิกและเวลาตรวจเช็กก่อนออกจากบ้าน",
+    "shareCopied": "คัดลอกลิงก์แล้ว",
+    "shareCopyFailed": "คัดลอกลิงก์ด้านล่าง",
+    "urlInputLabel": "URL ของเครื่องมือ",
+    "prefsTitle": "การตั้งค่า",
+    "soundLabel": "เสียงคลิกกลไก",
+    "soundTest": "ทดสอบ",
+    "soundNote": "สังเคราะห์บนเครื่องด้วย Web Audio โหมดเงียบอาจปิดเสียงได้",
+    "autoResetLabel": "รีเซ็ตอัตโนมัติตอนเช้า",
+    "autoResetOff": "ปิด",
+    "autoResetNote": "ล้างสวิตช์ทั้งหมดอัตโนมัติหลังเวลาเช้าที่ตั้งไว้",
+    "editSwitchesTitle": "ปรับแต่งสวิตช์",
+    "editSwitchesHint": "เปลี่ยนชื่อหรือปรับได้ตั้งแต่ 1 ถึง 6 สวิตช์",
+    "restoreDefaults": "คืนค่า 5 รายการเดิม",
+    "addSwitch": "เพิ่ม",
+    "removeSwitch": "ลบ",
+    "switchNamePlaceholder": "ชื่อสวิตช์",
+    "newSwitchDefault": "ปลั๊กไฟ",
+    "defaultsRestored": "คืนค่า 5 สวิตช์เดิมแล้ว",
+    "maxSwitchesHint": "สูงสุด 6 สวิตช์",
+    "minSwitchHint": "ต้องมีอย่างน้อย 1 สวิตช์",
+    "howToTitle": "วิธีใช้งาน",
+    "howTo1": "เปิดคันโยกทางขวาก่อนออกบ้าน เฉพาะคันโยกที่ตอบสนองเพื่อลดการกดพลาด",
+    "howTo2": "สวิตช์เปลี่ยนเป็นสีเขียวพร้อมบันทึกเวลาที่แน่นอน",
+    "howTo3": "แตะสองครั้งเพื่อรีเซ็ตทั้งหมด และเลิกทำได้ทันที",
+    "privacyNote": "ชื่อและเวลาทั้งหมดเก็บไว้ในเครื่องนี้เท่านั้น",
+    "swStove": "เตาแก๊ส",
+    "swAc": "แอร์",
+    "swDoor": "ล็อกประตู",
+    "swWindow": "หน้าต่าง",
+    "swKeys": "กุญแจและกระเป๋าตังค์",
+    "iconFlame": "ไฟ",
+    "iconAc": "แอร์",
+    "iconLock": "ล็อก",
+    "iconWindow": "หน้าต่าง",
+    "iconKey": "กุญแจ",
+    "iconPlug": "ปลั๊ก",
+    "iconLight": "ไฟห้อง",
+    "iconWater": "น้ำ"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+const APP_SLUG = 'lock-check';
+const IS_BETA = true;
+const LANG_KEY = 'lock-check.language';
+const STATE_KEY = 'lock-check.state';
+const SCHEMA_VERSION = 1;
+const MIN_SWITCHES = 1;
+const MAX_SWITCHES = 6;
+
+const BUILTIN_DEFAULTS = [
+  { id: 'sw-stove', builtinKey: 'swStove', icon: 'flame' },
+  { id: 'sw-ac', builtinKey: 'swAc', icon: 'ac' },
+  { id: 'sw-door', builtinKey: 'swDoor', icon: 'lock' },
+  { id: 'sw-window', builtinKey: 'swWindow', icon: 'window' },
+  { id: 'sw-keys', builtinKey: 'swKeys', icon: 'key' }
+];
+
+const ICON_OPTIONS = [
+  { value: 'flame', labelKey: 'iconFlame' },
+  { value: 'ac', labelKey: 'iconAc' },
+  { value: 'lock', labelKey: 'iconLock' },
+  { value: 'window', labelKey: 'iconWindow' },
+  { value: 'key', labelKey: 'iconKey' },
+  { value: 'plug', labelKey: 'iconPlug' },
+  { value: 'light', labelKey: 'iconLight' },
+  { value: 'water', labelKey: 'iconWater' }
+];
+
+const ICON_PATHS = {
+  flame: '<path d="M12 3c.9 2.7 3.8 4.4 4.8 7.5A5.5 5.5 0 0 1 12 18.5a5.5 5.5 0 0 1-4.8-8c.4-.8 1-1.5 1.5-2.1.2 1.2.9 2 1.8 2.3C10.2 8.2 10.6 5.4 12 3z"/>',
+  ac: '<path d="M12 3v18M4.5 7.5l15 9M19.5 7.5l-15 9M9.5 5.2L12 7.2l2.5-2M9.5 18.8L12 16.8l2.5 2"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 14.5v2.5"/>',
+  window: '<rect x="4" y="4" width="16" height="16" rx="1.8"/><path d="M12 4v16M4 12h16"/>',
+  key: '<circle cx="8.5" cy="12" r="3.5"/><path d="M12 12h8M17.5 12v3M20 12v2.2"/>',
+  plug: '<path d="M9 3v5M15 3v5M6.5 8h11v3a5.5 5.5 0 0 1-11 0V8zM12 16.5V21"/>',
+  light: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.7.5 1.1 1.2 1.2 2.1h4.6c.1-.9.5-1.6 1.2-2.1A6 6 0 0 0 12 3z"/>',
+  water: '<path d="M12 3.5c3.5 4.4 6 7.5 6 10.5a6 6 0 0 1-12 0c0-3 2.5-6.1 6-10.5z"/>'
+};
+
+const VALID_ICONS = new Set(Object.keys(ICON_PATHS));
+const el = id => document.getElementById(id);
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(LANG_KEY)); } catch {}
+
+let audioCtx = null;
+let noiseBuffer = null;
+let toastTimer = null;
+let resetArmTimer = null;
+let undoSnapshot = null;
+let resetArmed = false;
+let autoResetPendingNotice = false;
+let cycleTimer = null;
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function dict() {
+  return messages[currentLang()] || messages.en;
+}
+
+function pad2(n) {
+  return String(n).padStart(2, '0');
+}
+
+function dateKeyOf(date) {
+  return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate());
+}
+
+function computeCycleKey(now, resetHour) {
+  if (resetHour === 'off' || !Number.isInteger(resetHour)) return 'manual';
+  const shifted = new Date(now.getTime() - resetHour * 3600000);
+  return dateKeyOf(shifted);
+}
+
+function formatTime(epochMs) {
+  if (!Number.isFinite(epochMs) || epochMs <= 0) return '--:--:--';
+  const d = new Date(epochMs);
+  const now = new Date();
+  const hhmmss = pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+  if (dateKeyOf(d) === dateKeyOf(now)) return hhmmss;
+  return pad2(d.getMonth() + 1) + '/' + pad2(d.getDate()) + ' ' + hhmmss;
+}
+
+function defaultSwitches() {
+  return BUILTIN_DEFAULTS.map(item => ({
+    id: item.id,
+    builtinKey: item.builtinKey,
+    customLabel: '',
+    icon: item.icon,
+    checked: false,
+    checkedAt: null
+  }));
+}
+
+function normalizeResetHour(val) {
+  if (val === 'off' || val === null) return 'off';
+  const n = Number(val);
+  if ([3, 4, 5, 6].includes(n)) return n;
+  return 4;
+}
+
+function createInitialState() {
+  const resetHour = 4;
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    resetHour,
+    soundEnabled: true,
+    cycleKey: computeCycleKey(new Date(), resetHour),
+    switches: defaultSwitches()
+  };
+}
+
+function sanitizeSwitch(raw, idx) {
+  if (!raw || typeof raw !== 'object') return null;
+  const id = typeof raw.id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(raw.id)
+    ? raw.id
+    : 'sw-item-' + idx;
+  const builtinKey = typeof raw.builtinKey === 'string' && Object.hasOwn(messages.en, raw.builtinKey)
+    ? raw.builtinKey
+    : '';
+  const customLabel = typeof raw.customLabel === 'string'
+    ? raw.customLabel.replace(/[\x00-\x1f]/g, '').trim().slice(0, 40)
+    : '';
+  const icon = VALID_ICONS.has(raw.icon) ? raw.icon : 'lock';
+  const checked = Boolean(raw.checked);
+  const checkedAt = checked && Number.isFinite(raw.checkedAt) && raw.checkedAt > 0 ? raw.checkedAt : null;
+  return { id, builtinKey, customLabel, icon, checked: Boolean(checked && checkedAt), checkedAt };
+}
+
+function loadState() {
+  let parsed = null;
+  try {
+    const raw = localStorage.getItem(STATE_KEY);
+    if (raw) parsed = JSON.parse(raw);
+  } catch {
+    parsed = null;
+  }
+  if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.switches)) {
+    return createInitialState();
+  }
+  const resetHour = normalizeResetHour(parsed.resetHour);
+  const soundEnabled = parsed.soundEnabled !== false;
+  const seen = new Set();
+  const switches = [];
+  for (let i = 0; i < parsed.switches.length && switches.length < MAX_SWITCHES; i++) {
+    const clean = sanitizeSwitch(parsed.switches[i], i);
+    if (!clean) continue;
+    let uniqueId = clean.id;
+    let suffix = 1;
+    while (seen.has(uniqueId)) uniqueId = clean.id + '-' + suffix++;
+    clean.id = uniqueId;
+    seen.add(uniqueId);
+    switches.push(clean);
+  }
+  if (!switches.length) return { ...createInitialState(), resetHour, soundEnabled };
+  const cycleKey = typeof parsed.cycleKey === 'string' ? parsed.cycleKey : computeCycleKey(new Date(), resetHour);
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    resetHour,
+    soundEnabled,
+    cycleKey,
+    switches
+  };
+}
+
+let state = loadState();
+
+function saveState() {
+  try {
+    localStorage.setItem(STATE_KEY, JSON.stringify(state));
+  } catch {
+    // Storage full or unavailable (e.g. strict private browsing). Keep running in memory.
+  }
+}
+
+function hasActiveChecks() {
+  return state.switches.some(sw => sw.checked);
+}
+
+function switchDisplayName(sw) {
+  if (sw.customLabel) return sw.customLabel;
+  const t = dict();
+  if (sw.builtinKey && t[sw.builtinKey]) return t[sw.builtinKey];
+  return t.newSwitchDefault;
+}
+
+function maybeAutoReset(showNotice) {
+  const nowCycle = computeCycleKey(new Date(), state.resetHour);
+  if (state.resetHour === 'off') {
+    state.cycleKey = 'manual';
+    return false;
+  }
+  if (state.cycleKey === nowCycle) return false;
+  const hadChecked = hasActiveChecks();
+  if (hadChecked) {
+    undoSnapshot = state.switches.map(sw => ({ ...sw }));
+    for (const sw of state.switches) {
+      sw.checked = false;
+      sw.checkedAt = null;
+    }
+    autoResetPendingNotice = Boolean(showNotice);
+  }
+  state.cycleKey = nowCycle;
+  saveState();
+  if (hadChecked && showNotice) {
+    showToast(dict().autoResetNotice);
+  }
+  return hadChecked;
+}
+
+// --- Web Audio tactile mechanical switch click synthesis (zero idle audio) ---
+function ensureAudio() {
+  if (!state.soundEnabled) return null;
+  const Ctor = window.AudioContext || window.webkitAudioContext;
+  if (!Ctor) return null;
+  if (!audioCtx) {
+    try {
+      audioCtx = new Ctor();
+    } catch {
+      return null;
+    }
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+  if (!noiseBuffer && audioCtx) {
+    const len = Math.floor(audioCtx.sampleRate * 0.06);
+    noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    const ch = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.008));
+    }
+  }
+  return audioCtx;
+}
+
+function suspendAudio() {
+  if (audioCtx && audioCtx.state === 'running') {
+    audioCtx.suspend().catch(() => {});
+  }
+}
+
+function playMechanicalClick(kind) {
+  if (!state.soundEnabled) return;
+  const ctx = ensureAudio();
+  if (!ctx || !noiseBuffer) return;
+  const now = ctx.currentTime;
+
+  try {
+    // Layer 1: crisp metallic spring snap
+    const snap = ctx.createBufferSource();
+    snap.buffer = noiseBuffer;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'bandpass';
+    hp.frequency.setValueAtTime(kind === 'on' ? 2850 : kind === 'reset' ? 1600 : 2100, now);
+    hp.Q.setValueAtTime(2.2, now);
+    const snapGain = ctx.createGain();
+    snapGain.gain.setValueAtTime(kind === 'reset' ? 0.34 : 0.45, now);
+    snapGain.gain.exponentialRampToValueAtTime(0.001, now + (kind === 'reset' ? 0.04 : 0.022));
+    snap.connect(hp);
+    hp.connect(snapGain);
+    snapGain.connect(ctx.destination);
+    snap.start(now);
+    snap.stop(now + 0.045);
+
+    // Layer 2: solid micro-switch body thock
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    const fStart = kind === 'on' ? 340 : kind === 'reset' ? 200 : 250;
+    const fEnd = kind === 'on' ? 115 : kind === 'reset' ? 72 : 88;
+    osc.frequency.setValueAtTime(fStart, now);
+    osc.frequency.exponentialRampToValueAtTime(fEnd, now + 0.028);
+    const oscGain = ctx.createGain();
+    oscGain.gain.setValueAtTime(kind === 'reset' ? 0.24 : 0.3, now);
+    oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.036);
+    osc.connect(oscGain);
+    oscGain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.04);
+
+    // Layer 3: secondary detent click for "ON" double-latch realism
+    if (kind === 'on') {
+      const snap2 = ctx.createBufferSource();
+      snap2.buffer = noiseBuffer;
+      const bp2 = ctx.createBiquadFilter();
+      bp2.type = 'highpass';
+      bp2.frequency.setValueAtTime(1400, now + 0.011);
+      const g2 = ctx.createGain();
+      g2.gain.setValueAtTime(0.0001, now);
+      g2.gain.setValueAtTime(0.22, now + 0.011);
+      g2.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
+      snap2.connect(bp2);
+      bp2.connect(g2);
+      g2.connect(ctx.destination);
+      snap2.start(now + 0.011);
+      snap2.stop(now + 0.036);
+    }
+  } catch {
+    // Audio hardware unavailable must never break switching.
+  }
+
+  try {
+    if (navigator.vibrate) navigator.vibrate(kind === 'reset' ? 18 : 10);
+  } catch {}
+}
+
+function showToast(text) {
+  const node = el('toast');
+  if (!node) return;
+  node.textContent = text;
+  node.classList.add('is-visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => node.classList.remove('is-visible'), 2000);
+}
+
+function createIconSvg(iconName) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.8');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('class', 'sw-icon');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.innerHTML = ICON_PATHS[iconName] || ICON_PATHS.lock;
+  return svg;
+}
+
+function disarmReset() {
+  resetArmed = false;
+  clearTimeout(resetArmTimer);
+  resetArmTimer = null;
+  const btn = el('resetAll');
+  if (btn) {
+    btn.classList.remove('is-armed');
+    btn.textContent = dict().resetAll;
+  }
+}
+
+function updateSummary() {
+  const t = dict();
+  const total = state.switches.length;
+  const checkedList = state.switches.filter(sw => sw.checked);
+  const done = checkedList.length;
+  const allDone = total > 0 && done === total;
+
+  const board = document.querySelector('.board');
+  if (board) board.classList.toggle('all-checked', allDone);
+
+  el('statusText').textContent = done === 0 ? t.statusNone : allDone ? t.statusAll : t.statusSome;
+  el('progressCount').textContent = done + ' / ' + total;
+
+  let latest = 0;
+  for (const sw of checkedList) {
+    if (sw.checkedAt > latest) latest = sw.checkedAt;
+  }
+  el('lastTime').textContent = latest > 0 ? formatTime(latest) : '--:--:--';
+  el('lastTime').setAttribute('aria-label', latest > 0 ? t.lastChecked + ' ' + formatTime(latest) : '');
+
+  const cycleHint = el('resetCycleHint');
+  cycleHint.textContent = state.resetHour === 'off'
+    ? t.cycleHintOff
+    : t.cycleHintAt.replace('{time}', pad2(state.resetHour) + ':00');
+
+  const resetBtn = el('resetAll');
+  resetBtn.disabled = done === 0 && !resetArmed;
+  resetBtn.textContent = resetArmed ? t.resetConfirm : t.resetAll;
+  resetBtn.classList.toggle('is-armed', resetArmed);
+
+  const undoBtn = el('undoReset');
+  undoBtn.hidden = !undoSnapshot || done > 0;
+}
+
+function renderSwitches() {
+  const t = dict();
+  const list = el('switchList');
+  list.setAttribute('aria-label', t.checklistLabel);
+  list.replaceChildren();
+
+  for (const sw of state.switches) {
+    const row = document.createElement('div');
+    row.className = 'sw-row' + (sw.checked ? ' is-on' : '');
+    row.dataset.id = sw.id;
+
+    const meta = document.createElement('div');
+    meta.className = 'sw-meta';
+
+    const led = document.createElement('span');
+    led.className = 'sw-led';
+    led.setAttribute('aria-hidden', 'true');
+
+    const icon = createIconSvg(sw.icon);
+
+    const text = document.createElement('div');
+    text.className = 'sw-text';
+
+    const name = document.createElement('span');
+    name.className = 'sw-name';
+    name.textContent = switchDisplayName(sw);
+
+    const stampLine = document.createElement('span');
+    stampLine.className = 'sw-stamp-line';
+
+    const stamp = document.createElement('span');
+    stamp.className = 'sw-stamp mono';
+    stamp.dir = 'ltr';
+    stamp.textContent = sw.checked ? formatTime(sw.checkedAt) : '--:--:--';
+
+    const stateWord = document.createElement('span');
+    stateWord.className = 'sw-state-word';
+    stateWord.textContent = sw.checked ? t.checkedWord : t.uncheckedWord;
+
+    stampLine.append(stamp, stateWord);
+    text.append(name, stampLine);
+    meta.append(led, icon, text);
+
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'sw-toggle';
+    toggle.setAttribute('role', 'switch');
+    toggle.setAttribute('aria-checked', String(sw.checked));
+    toggle.setAttribute('aria-label', switchDisplayName(sw) + ' — ' + (sw.checked ? t.checkedWord : t.uncheckedWord));
+    toggle.dataset.switchId = sw.id;
+
+    const markOn = document.createElement('span');
+    markOn.className = 'sw-mark sw-mark-left';
+    markOn.setAttribute('aria-hidden', 'true');
+    markOn.textContent = 'ON';
+
+    const markOff = document.createElement('span');
+    markOff.className = 'sw-mark sw-mark-right';
+    markOff.setAttribute('aria-hidden', 'true');
+    markOff.textContent = 'OFF';
+
+    const lever = document.createElement('span');
+    lever.className = 'sw-lever';
+    lever.setAttribute('aria-hidden', 'true');
+
+    toggle.append(markOn, markOff, lever);
+    toggle.addEventListener('click', () => onToggleSwitch(sw.id));
+
+    row.append(meta, toggle);
+    list.append(row);
+  }
+
+  updateSummary();
+}
+
+function onToggleSwitch(id) {
+  maybeAutoReset(false);
+  const sw = state.switches.find(item => item.id === id);
+  if (!sw) return;
+  disarmReset();
+  sw.checked = !sw.checked;
+  sw.checkedAt = sw.checked ? Date.now() : null;
+  if (sw.checked) undoSnapshot = null;
+  saveState();
+  playMechanicalClick(sw.checked ? 'on' : 'off');
+  renderSwitches();
+  const nextBtn = el('switchList').querySelector('[data-switch-id="' + id + '"]');
+  if (nextBtn) nextBtn.focus({ preventScroll: true });
+}
+
+function renderEditor() {
+  const t = dict();
+  const list = el('editorList');
+  list.replaceChildren();
+  const canRemove = state.switches.length > MIN_SWITCHES;
+
+  for (const sw of state.switches) {
+    const item = document.createElement('div');
+    item.className = 'editor-item';
+
+    const iconSelect = document.createElement('select');
+    iconSelect.className = 'editor-icon-select';
+    iconSelect.setAttribute('aria-label', switchDisplayName(sw));
+    for (const opt of ICON_OPTIONS) {
+      iconSelect.add(new Option(t[opt.labelKey], opt.value));
+    }
+    iconSelect.value = sw.icon;
+    iconSelect.addEventListener('change', () => {
+      sw.icon = VALID_ICONS.has(iconSelect.value) ? iconSelect.value : 'lock';
+      saveState();
+      renderSwitches();
+    });
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'editor-name-input';
+    input.maxLength = 40;
+    input.placeholder = t.switchNamePlaceholder;
+    input.value = switchDisplayName(sw);
+    input.setAttribute('aria-label', t.switchNamePlaceholder);
+    input.addEventListener('input', () => {
+      const cleaned = input.value.replace(/[\x00-\x1f]/g, '').trim();
+      sw.customLabel = cleaned;
+      saveState();
+      renderSwitches();
+    });
+
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'editor-remove';
+    removeBtn.textContent = '×';
+    removeBtn.disabled = !canRemove;
+    removeBtn.setAttribute('aria-label', t.removeSwitch);
+    removeBtn.addEventListener('click', () => {
+      if (state.switches.length <= MIN_SWITCHES) {
+        showToast(t.minSwitchHint);
+        return;
+      }
+      state.switches = state.switches.filter(x => x.id !== sw.id);
+      saveState();
+      renderSwitches();
+      renderEditor();
+    });
+
+    item.append(iconSelect, input, removeBtn);
+    list.append(item);
+  }
+
+  const addBtn = el('addSwitch');
+  addBtn.disabled = state.switches.length >= MAX_SWITCHES;
+}
+
+function syncPrefsUi() {
+  el('soundToggle').checked = state.soundEnabled;
+  el('resetHour').value = state.resetHour === 'off' ? 'off' : String(state.resetHour);
+}
+
+// --- Language initialization & translation ---
+const language = el('language');
+const dialog = el('helpDialog');
+
+el('version').textContent = RELEASE;
+const betaNode = document.querySelector('.beta-tag');
+if (betaNode) betaNode.hidden = !IS_BETA;
+
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function translate() {
+  const code = currentLang();
+  const t = dict();
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.title = t.appName;
+  const appMeta = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+  if (appMeta) appMeta.setAttribute('content', t.appName);
+  const descMeta = document.querySelector('meta[name="description"]');
+  if (descMeta) descMeta.setAttribute('content', t.appDesc);
+  const ogTitle = document.querySelector('meta[property="og:title"]');
+  if (ogTitle) ogTitle.setAttribute('content', t.appName);
+  const ogDesc = document.querySelector('meta[property="og:description"]');
+  if (ogDesc) ogDesc.setAttribute('content', t.appDesc);
+
+  el('appTitle').textContent = t.appName;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
+  el('shareUrlInput').setAttribute('aria-label', t.urlInputLabel);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (t[key]) node.textContent = t[key];
+  }
+
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: APP_SLUG, v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+
+  syncPrefsUi();
+  renderSwitches();
+  renderEditor();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem(LANG_KEY, choice);
+    else localStorage.removeItem(LANG_KEY);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => {
+  if (!choice) translate();
+});
+
+// --- Controls & Dialog events ---
+el('help').onclick = () => {
+  renderEditor();
+  syncPrefsUi();
+  dialog.showModal();
+};
+
+el('resetAll').onclick = () => {
+  if (!hasActiveChecks() && !resetArmed) return;
+  if (!resetArmed) {
+    resetArmed = true;
+    clearTimeout(resetArmTimer);
+    resetArmTimer = setTimeout(disarmReset, 4000);
+    updateSummary();
+    return;
+  }
+  undoSnapshot = state.switches.map(sw => ({ ...sw }));
+  for (const sw of state.switches) {
+    sw.checked = false;
+    sw.checkedAt = null;
+  }
+  disarmReset();
+  saveState();
+  playMechanicalClick('reset');
+  renderSwitches();
+  showToast(dict().resetDone);
+};
+
+el('undoReset').onclick = () => {
+  if (!undoSnapshot) return;
+  const map = new Map(undoSnapshot.map(item => [item.id, item]));
+  for (const sw of state.switches) {
+    const prev = map.get(sw.id);
+    if (prev && prev.checked) {
+      sw.checked = true;
+      sw.checkedAt = prev.checkedAt;
+    }
+  }
+  undoSnapshot = null;
+  saveState();
+  playMechanicalClick('on');
+  renderSwitches();
+  showToast(dict().restored);
+};
+
+el('soundToggle').onchange = () => {
+  state.soundEnabled = el('soundToggle').checked;
+  saveState();
+  if (state.soundEnabled) playMechanicalClick('on');
+};
+
+el('testSound').onclick = () => {
+  const prev = state.soundEnabled;
+  state.soundEnabled = true;
+  playMechanicalClick('on');
+  state.soundEnabled = prev;
+};
+
+el('resetHour').onchange = () => {
+  state.resetHour = normalizeResetHour(el('resetHour').value);
+  state.cycleKey = computeCycleKey(new Date(), state.resetHour);
+  saveState();
+  updateSummary();
+};
+
+el('addSwitch').onclick = () => {
+  if (state.switches.length >= MAX_SWITCHES) {
+    showToast(dict().maxSwitchesHint);
+    return;
+  }
+  const id = 'sw-c-' + Date.now().toString(36).slice(-5);
+  state.switches.push({
+    id,
+    builtinKey: '',
+    customLabel: dict().newSwitchDefault,
+    icon: 'plug',
+    checked: false,
+    checkedAt: null
+  });
+  saveState();
+  renderSwitches();
+  renderEditor();
+  const inputs = el('editorList').querySelectorAll('.editor-name-input');
+  inputs[inputs.length - 1]?.focus();
+};
+
+el('restoreDefaults').onclick = () => {
+  state.switches = defaultSwitches();
+  undoSnapshot = null;
+  disarmReset();
+  saveState();
+  renderSwitches();
+  renderEditor();
+  showToast(dict().defaultsRestored);
+};
+
+// Share (R053: personal utility → placed at top of Help dialog)
+el('shareApp').onclick = async () => {
+  const t = dict();
+  const shareUrl = location.protocol === 'file:'
+    ? 'https://peterkuo.github.io/lock-check/'
+    : location.origin + location.pathname;
+  const fallback = el('shareFallback');
+  const input = el('shareUrlInput');
+  input.value = shareUrl;
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: t.appName, text: t.shareText, url: shareUrl });
+      fallback.hidden = true;
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(shareUrl);
+      fallback.hidden = true;
+      showToast(t.shareCopied);
+      return;
+    }
+  } catch {}
+  fallback.hidden = false;
+  input.focus();
+  input.select();
+  showToast(t.shareCopyFailed);
+};
+
+// Global keyboard shortcut: ? opens help
+document.addEventListener('keydown', event => {
+  const tag = event.target?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    if (!dialog.open) {
+      event.preventDefault();
+      renderEditor();
+      syncPrefsUi();
+      dialog.showModal();
+    }
+  }
+});
+
+// Auto-reset on load, return to foreground, and periodic minute check
+maybeAutoReset(true);
+translate();
+if (autoResetPendingNotice) {
+  autoResetPendingNotice = false;
+  showToast(dict().autoResetNotice);
+}
+
+cycleTimer = setInterval(() => {
+  if (document.visibilityState === 'visible') {
+    if (maybeAutoReset(true)) renderSwitches();
+  }
+}, 60000);
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') {
+    suspendAudio();
+  } else {
+    if (maybeAutoReset(true)) renderSwitches();
+  }
+});
+
+window.addEventListener('pagehide', () => {
+  suspendAudio();
+  clearInterval(cycleTimer);
+  clearTimeout(resetArmTimer);
+  clearTimeout(toastTimer);
+});
+
+// Global error escape hatch (never leave a dead screen)
+function showErrorBanner() {
+  const banner = el('errorBanner');
+  if (banner) banner.hidden = false;
+}
+window.addEventListener('error', showErrorBanner);
+window.addEventListener('unhandledrejection', showErrorBanner);
+el('recoverBtn').onclick = () => {
+  try { localStorage.removeItem(STATE_KEY); } catch {}
+  try { localStorage.removeItem(LANG_KEY); } catch {}
+  state = createInitialState();
+  choice = null;
+  undoSnapshot = null;
+  disarmReset();
+  const banner = el('errorBanner');
+  if (banner) banner.hidden = true;
+  translate();
+  showToast(dict().defaultsRestored);
+};
+</script>
+</body>
+</html>
