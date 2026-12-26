@@ -90,7 +90,11 @@ const messages = {
     "iconKey": "Key",
     "iconPlug": "Plug",
     "iconLight": "Light",
-    "iconWater": "Water"
+    "iconWater": "Water",
+    "switchTurnedOff": "Turned off “{name}”",
+    "switchRemoved": "Removed “{name}”",
+    "moveUp": "Move up",
+    "moveDown": "Move down"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -181,7 +185,11 @@ const messages = {
     "iconKey": "鑰匙",
     "iconPlug": "插頭",
     "iconLight": "燈光",
-    "iconWater": "水閥"
+    "iconWater": "水閥",
+    "switchTurnedOff": "已關閉「{name}」",
+    "switchRemoved": "已移除「{name}」",
+    "moveUp": "上移",
+    "moveDown": "下移"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -272,7 +280,11 @@ const messages = {
     "iconKey": "钥匙",
     "iconPlug": "插头",
     "iconLight": "灯光",
-    "iconWater": "水阀"
+    "iconWater": "水阀",
+    "switchTurnedOff": "已关闭“{name}”",
+    "switchRemoved": "已移除“{name}”",
+    "moveUp": "上移",
+    "moveDown": "下移"
   },
   "ja": {
     "name": "日本語",
@@ -363,7 +375,11 @@ const messages = {
     "iconKey": "鍵",
     "iconPlug": "電源",
     "iconLight": "照明",
-    "iconWater": "水道"
+    "iconWater": "水道",
+    "switchTurnedOff": "「{name}」をオフにしました",
+    "switchRemoved": "「{name}」を削除しました",
+    "moveUp": "上へ移動",
+    "moveDown": "下へ移動"
   },
   "ko": {
     "name": "한국어",
@@ -454,7 +470,11 @@ const messages = {
     "iconKey": "열쇠",
     "iconPlug": "플러그",
     "iconLight": "조명",
-    "iconWater": "수도"
+    "iconWater": "수도",
+    "switchTurnedOff": "“{name}” 꺼짐",
+    "switchRemoved": "“{name}” 삭제됨",
+    "moveUp": "위로 이동",
+    "moveDown": "아래로 이동"
   },
   "es": {
     "name": "Español",
@@ -545,7 +565,11 @@ const messages = {
     "iconKey": "Llave",
     "iconPlug": "Enchufe",
     "iconLight": "Luz",
-    "iconWater": "Agua"
+    "iconWater": "Agua",
+    "switchTurnedOff": "“{name}” apagado",
+    "switchRemoved": "“{name}” eliminado",
+    "moveUp": "Subir",
+    "moveDown": "Bajar"
   },
   "pt": {
     "name": "Português",
@@ -636,7 +660,11 @@ const messages = {
     "iconKey": "Chave",
     "iconPlug": "Tomada",
     "iconLight": "Luz",
-    "iconWater": "Água"
+    "iconWater": "Água",
+    "switchTurnedOff": "“{name}” desligado",
+    "switchRemoved": "“{name}” removido",
+    "moveUp": "Mover para cima",
+    "moveDown": "Mover para baixo"
   },
   "fr": {
     "name": "Français",
@@ -727,7 +755,11 @@ const messages = {
     "iconKey": "Clé",
     "iconPlug": "Prise",
     "iconLight": "Lumière",
-    "iconWater": "Eau"
+    "iconWater": "Eau",
+    "switchTurnedOff": "« {name} » désactivé",
+    "switchRemoved": "« {name} » supprimé",
+    "moveUp": "Monter",
+    "moveDown": "Descendre"
   },
   "de": {
     "name": "Deutsch",
@@ -818,7 +850,11 @@ const messages = {
     "iconKey": "Schlüssel",
     "iconPlug": "Stecker",
     "iconLight": "Licht",
-    "iconWater": "Wasser"
+    "iconWater": "Wasser",
+    "switchTurnedOff": "„{name}“ ausgeschaltet",
+    "switchRemoved": "„{name}“ entfernt",
+    "moveUp": "Nach oben",
+    "moveDown": "Nach unten"
   },
   "it": {
     "name": "Italiano",
@@ -909,7 +945,11 @@ const messages = {
     "iconKey": "Chiave",
     "iconPlug": "Presa",
     "iconLight": "Luce",
-    "iconWater": "Acqua"
+    "iconWater": "Acqua",
+    "switchTurnedOff": "“{name}” spento",
+    "switchRemoved": "“{name}” rimosso",
+    "moveUp": "Sposta su",
+    "moveDown": "Sposta giù"
   },
   "ru": {
     "name": "Русский",
@@ -1000,7 +1040,11 @@ const messages = {
     "iconKey": "Ключ",
     "iconPlug": "Розетка",
     "iconLight": "Свет",
-    "iconWater": "Вода"
+    "iconWater": "Вода",
+    "switchTurnedOff": "«{name}» выключен",
+    "switchRemoved": "«{name}» удалён",
+    "moveUp": "Переместить вверх",
+    "moveDown": "Переместить вниз"
   },
   "tr": {
     "name": "Türkçe",
@@ -1091,7 +1135,11 @@ const messages = {
     "iconKey": "Anahtar",
     "iconPlug": "Priz",
     "iconLight": "Işık",
-    "iconWater": "Su"
+    "iconWater": "Su",
+    "switchTurnedOff": "“{name}” kapatıldı",
+    "switchRemoved": "“{name}” kaldırıldı",
+    "moveUp": "Yukarı taşı",
+    "moveDown": "Aşağı taşı"
   },
   "ar": {
     "name": "العربية",
@@ -1182,7 +1230,11 @@ const messages = {
     "iconKey": "مفتاح",
     "iconPlug": "قابس",
     "iconLight": "إضاءة",
-    "iconWater": "مياه"
+    "iconWater": "مياه",
+    "switchTurnedOff": "تم إيقاف «{name}»",
+    "switchRemoved": "تمت إزالة «{name}»",
+    "moveUp": "نقل لأعلى",
+    "moveDown": "نقل لأسفل"
   },
   "hi": {
     "name": "हिन्दी",
@@ -1273,7 +1325,11 @@ const messages = {
     "iconKey": "चाबी",
     "iconPlug": "प्लग",
     "iconLight": "लाइट",
-    "iconWater": "पानी"
+    "iconWater": "पानी",
+    "switchTurnedOff": "“{name}” बंद किया गया",
+    "switchRemoved": "“{name}” हटाया गया",
+    "moveUp": "ऊपर ले जाएँ",
+    "moveDown": "नीचे ले जाएँ"
   },
   "bn": {
     "name": "বাংলা",
@@ -1364,7 +1420,11 @@ const messages = {
     "iconKey": "চাবি",
     "iconPlug": "প্লাগ",
     "iconLight": "আলো",
-    "iconWater": "পানি"
+    "iconWater": "পানি",
+    "switchTurnedOff": "“{name}” বন্ধ করা হয়েছে",
+    "switchRemoved": "“{name}” সরানো হয়েছে",
+    "moveUp": "উপরে নিন",
+    "moveDown": "নিচে নিন"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -1455,7 +1515,11 @@ const messages = {
     "iconKey": "Kunci",
     "iconPlug": "Colokan",
     "iconLight": "Lampu",
-    "iconWater": "Air"
+    "iconWater": "Air",
+    "switchTurnedOff": "“{name}” dimatikan",
+    "switchRemoved": "“{name}” dihapus",
+    "moveUp": "Pindah ke atas",
+    "moveDown": "Pindah ke bawah"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -1546,7 +1610,11 @@ const messages = {
     "iconKey": "Chìa",
     "iconPlug": "Ổ cắm",
     "iconLight": "Đèn",
-    "iconWater": "Nước"
+    "iconWater": "Nước",
+    "switchTurnedOff": "Đã tắt “{name}”",
+    "switchRemoved": "Đã xóa “{name}”",
+    "moveUp": "Chuyển lên",
+    "moveDown": "Chuyển xuống"
   },
   "th": {
     "name": "ไทย",
@@ -1637,7 +1705,11 @@ const messages = {
     "iconKey": "กุญแจ",
     "iconPlug": "ปลั๊ก",
     "iconLight": "ไฟห้อง",
-    "iconWater": "น้ำ"
+    "iconWater": "น้ำ",
+    "switchTurnedOff": "ปิด “{name}” แล้ว",
+    "switchRemoved": "ลบ “{name}” แล้ว",
+    "moveUp": "เลื่อนขึ้น",
+    "moveDown": "เลื่อนลง"
   }
 };
 

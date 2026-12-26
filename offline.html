@@ -412,16 +412,6 @@ button:disabled {
   font-weight: 600;
 }
 
-.sw-state-word {
-  font-size: 0.78rem;
-  color: var(--muted);
-}
-
-.sw-row.is-on .sw-state-word {
-  color: #276347;
-  font-weight: 600;
-}
-
 /* Tactile mechanical toggle switch button */
 .sw-toggle {
   position: relative;
@@ -548,7 +538,7 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px 10px;
   padding: 10px 6px 8px;
   margin-top: 2px;
   border-top: 1px solid rgba(110, 106, 98, 0.22);
@@ -558,13 +548,17 @@ button:disabled {
 .cycle-hint {
   font-size: 0.8rem;
   color: var(--muted);
+  flex: 1 1 9rem;
+  min-width: 0;
 }
 
 .reset-actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   margin-inline-start: auto;
+  flex-shrink: 0;
 }
 
 .btn-subtle {
@@ -584,10 +578,11 @@ button:disabled {
   background: #eeebe4;
   border-color: #b7b2a6;
   color: #3f4440;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 600;
   padding: 8px 14px;
-  min-width: 7.5rem;
+  min-width: 8.5rem;
+  white-space: nowrap;
 }
 
 .btn-reset.is-armed {
@@ -596,30 +591,69 @@ button:disabled {
   color: #ffffff;
 }
 
-/* Toast (never shifts layout) */
+/* Top Layer Toast (R098: never clipped by <dialog>, never shifts layout) */
 .toast {
   position: fixed;
-  left: 50%;
-  bottom: max(18px, env(safe-area-inset-bottom));
+  inset: auto auto max(18px, env(safe-area-inset-bottom)) 50%;
   transform: translate(-50%, 10px);
-  padding: 9px 16px;
+  margin: 0;
+  border: 0;
+  padding: 10px 16px;
   border-radius: 999px;
   background: #242b27;
   color: #f7f6f2;
-  font-size: 0.88rem;
+  font-size: 0.9rem;
   line-height: 1.3;
   max-width: min(92vw, 26rem);
   text-align: center;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.26);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   opacity: 0;
   pointer-events: none;
   transition: opacity 160ms ease, transform 160ms ease;
   z-index: 40;
 }
 
+.toast:not(:popover-open):not(.is-visible) {
+  display: none;
+}
+
+.toast:popover-open,
 .toast.is-visible {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+
+.toast.toast-has-action {
+  pointer-events: auto;
+  padding: 6px 8px 6px 16px;
+  border-radius: 14px;
+}
+
+.toast-text {
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.toast-action {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid #6ec293;
+  border-radius: 10px;
+  background: #276347;
+  color: #ffffff;
+  font-size: 0.86rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.toast-action:hover {
+  background: #327a57;
 }
 
 /* Help dialog */
@@ -779,21 +813,39 @@ dialog p {
 }
 
 .editor-item {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   align-items: center;
+  padding: 8px;
+  border-radius: 12px;
+  background: #efede7;
+  border: 1px solid #d5d1c7;
+}
+
+.editor-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.editor-icon-preview {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  color: var(--accent);
 }
 
 .editor-icon-select {
   min-width: 5.2rem;
-  max-width: 6.5rem;
+  max-width: 6.8rem;
   padding: 6px 6px;
   font-size: 0.86rem;
 }
 
 .editor-name-input {
-  width: 100%;
+  flex: 1 1 8.5rem;
   min-width: 0;
   min-height: 44px;
   padding: 6px 10px;
@@ -803,6 +855,23 @@ dialog p {
   color: var(--ink);
   font: inherit;
   font-size: 0.92rem;
+}
+
+.editor-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+  flex-shrink: 0;
+}
+
+.editor-move {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink);
 }
 
 .editor-remove {
@@ -939,7 +1008,7 @@ pre {
 
 @media (max-width: 420px) {
   .board {
-    padding: 20px 14px 18px;
+    padding: 22px 20px 20px;
     border-radius: 16px;
   }
   .sw-row {
@@ -989,7 +1058,7 @@ pre {
     <header class="topbar">
       <div class="brand-group">
         <strong id="appTitle">Lock Check</strong>
-        <span class="meta-line" dir="ltr"><span id="version">v001</span><span class="beta-tag"> · Beta</span><span class="byline"> by TaiOne</span></span>
+        <span class="meta-line" dir="ltr"><span id="version">v002</span><span class="beta-tag"> · Beta</span><span class="byline"> by TaiOne</span></span>
       </div>
       <div class="top-controls">
         <select id="language" aria-label="Language"></select>
@@ -1030,7 +1099,7 @@ pre {
       </div>
     </section>
 
-    <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+    <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" aria-atomic="true"></div>
   </main>
 
   <dialog id="helpDialog" aria-labelledby="guide">
@@ -1125,7 +1194,7 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1220,7 +1289,11 @@ const messages = {
     "iconKey": "Key",
     "iconPlug": "Plug",
     "iconLight": "Light",
-    "iconWater": "Water"
+    "iconWater": "Water",
+    "switchTurnedOff": "Turned off “{name}”",
+    "switchRemoved": "Removed “{name}”",
+    "moveUp": "Move up",
+    "moveDown": "Move down"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -1311,7 +1384,11 @@ const messages = {
     "iconKey": "鑰匙",
     "iconPlug": "插頭",
     "iconLight": "燈光",
-    "iconWater": "水閥"
+    "iconWater": "水閥",
+    "switchTurnedOff": "已關閉「{name}」",
+    "switchRemoved": "已移除「{name}」",
+    "moveUp": "上移",
+    "moveDown": "下移"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -1402,7 +1479,11 @@ const messages = {
     "iconKey": "钥匙",
     "iconPlug": "插头",
     "iconLight": "灯光",
-    "iconWater": "水阀"
+    "iconWater": "水阀",
+    "switchTurnedOff": "已关闭“{name}”",
+    "switchRemoved": "已移除“{name}”",
+    "moveUp": "上移",
+    "moveDown": "下移"
   },
   "ja": {
     "name": "日本語",
@@ -1493,7 +1574,11 @@ const messages = {
     "iconKey": "鍵",
     "iconPlug": "電源",
     "iconLight": "照明",
-    "iconWater": "水道"
+    "iconWater": "水道",
+    "switchTurnedOff": "「{name}」をオフにしました",
+    "switchRemoved": "「{name}」を削除しました",
+    "moveUp": "上へ移動",
+    "moveDown": "下へ移動"
   },
   "ko": {
     "name": "한국어",
@@ -1584,7 +1669,11 @@ const messages = {
     "iconKey": "열쇠",
     "iconPlug": "플러그",
     "iconLight": "조명",
-    "iconWater": "수도"
+    "iconWater": "수도",
+    "switchTurnedOff": "“{name}” 꺼짐",
+    "switchRemoved": "“{name}” 삭제됨",
+    "moveUp": "위로 이동",
+    "moveDown": "아래로 이동"
   },
   "es": {
     "name": "Español",
@@ -1675,7 +1764,11 @@ const messages = {
     "iconKey": "Llave",
     "iconPlug": "Enchufe",
     "iconLight": "Luz",
-    "iconWater": "Agua"
+    "iconWater": "Agua",
+    "switchTurnedOff": "“{name}” apagado",
+    "switchRemoved": "“{name}” eliminado",
+    "moveUp": "Subir",
+    "moveDown": "Bajar"
   },
   "pt": {
     "name": "Português",
@@ -1766,7 +1859,11 @@ const messages = {
     "iconKey": "Chave",
     "iconPlug": "Tomada",
     "iconLight": "Luz",
-    "iconWater": "Água"
+    "iconWater": "Água",
+    "switchTurnedOff": "“{name}” desligado",
+    "switchRemoved": "“{name}” removido",
+    "moveUp": "Mover para cima",
+    "moveDown": "Mover para baixo"
   },
   "fr": {
     "name": "Français",
@@ -1857,7 +1954,11 @@ const messages = {
     "iconKey": "Clé",
     "iconPlug": "Prise",
     "iconLight": "Lumière",
-    "iconWater": "Eau"
+    "iconWater": "Eau",
+    "switchTurnedOff": "« {name} » désactivé",
+    "switchRemoved": "« {name} » supprimé",
+    "moveUp": "Monter",
+    "moveDown": "Descendre"
   },
   "de": {
     "name": "Deutsch",
@@ -1948,7 +2049,11 @@ const messages = {
     "iconKey": "Schlüssel",
     "iconPlug": "Stecker",
     "iconLight": "Licht",
-    "iconWater": "Wasser"
+    "iconWater": "Wasser",
+    "switchTurnedOff": "„{name}“ ausgeschaltet",
+    "switchRemoved": "„{name}“ entfernt",
+    "moveUp": "Nach oben",
+    "moveDown": "Nach unten"
   },
   "it": {
     "name": "Italiano",
@@ -2039,7 +2144,11 @@ const messages = {
     "iconKey": "Chiave",
     "iconPlug": "Presa",
     "iconLight": "Luce",
-    "iconWater": "Acqua"
+    "iconWater": "Acqua",
+    "switchTurnedOff": "“{name}” spento",
+    "switchRemoved": "“{name}” rimosso",
+    "moveUp": "Sposta su",
+    "moveDown": "Sposta giù"
   },
   "ru": {
     "name": "Русский",
@@ -2130,7 +2239,11 @@ const messages = {
     "iconKey": "Ключ",
     "iconPlug": "Розетка",
     "iconLight": "Свет",
-    "iconWater": "Вода"
+    "iconWater": "Вода",
+    "switchTurnedOff": "«{name}» выключен",
+    "switchRemoved": "«{name}» удалён",
+    "moveUp": "Переместить вверх",
+    "moveDown": "Переместить вниз"
   },
   "tr": {
     "name": "Türkçe",
@@ -2221,7 +2334,11 @@ const messages = {
     "iconKey": "Anahtar",
     "iconPlug": "Priz",
     "iconLight": "Işık",
-    "iconWater": "Su"
+    "iconWater": "Su",
+    "switchTurnedOff": "“{name}” kapatıldı",
+    "switchRemoved": "“{name}” kaldırıldı",
+    "moveUp": "Yukarı taşı",
+    "moveDown": "Aşağı taşı"
   },
   "ar": {
     "name": "العربية",
@@ -2312,7 +2429,11 @@ const messages = {
     "iconKey": "مفتاح",
     "iconPlug": "قابس",
     "iconLight": "إضاءة",
-    "iconWater": "مياه"
+    "iconWater": "مياه",
+    "switchTurnedOff": "تم إيقاف «{name}»",
+    "switchRemoved": "تمت إزالة «{name}»",
+    "moveUp": "نقل لأعلى",
+    "moveDown": "نقل لأسفل"
   },
   "hi": {
     "name": "हिन्दी",
@@ -2403,7 +2524,11 @@ const messages = {
     "iconKey": "चाबी",
     "iconPlug": "प्लग",
     "iconLight": "लाइट",
-    "iconWater": "पानी"
+    "iconWater": "पानी",
+    "switchTurnedOff": "“{name}” बंद किया गया",
+    "switchRemoved": "“{name}” हटाया गया",
+    "moveUp": "ऊपर ले जाएँ",
+    "moveDown": "नीचे ले जाएँ"
   },
   "bn": {
     "name": "বাংলা",
@@ -2494,7 +2619,11 @@ const messages = {
     "iconKey": "চাবি",
     "iconPlug": "প্লাগ",
     "iconLight": "আলো",
-    "iconWater": "পানি"
+    "iconWater": "পানি",
+    "switchTurnedOff": "“{name}” বন্ধ করা হয়েছে",
+    "switchRemoved": "“{name}” সরানো হয়েছে",
+    "moveUp": "উপরে নিন",
+    "moveDown": "নিচে নিন"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -2585,7 +2714,11 @@ const messages = {
     "iconKey": "Kunci",
     "iconPlug": "Colokan",
     "iconLight": "Lampu",
-    "iconWater": "Air"
+    "iconWater": "Air",
+    "switchTurnedOff": "“{name}” dimatikan",
+    "switchRemoved": "“{name}” dihapus",
+    "moveUp": "Pindah ke atas",
+    "moveDown": "Pindah ke bawah"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -2676,7 +2809,11 @@ const messages = {
     "iconKey": "Chìa",
     "iconPlug": "Ổ cắm",
     "iconLight": "Đèn",
-    "iconWater": "Nước"
+    "iconWater": "Nước",
+    "switchTurnedOff": "Đã tắt “{name}”",
+    "switchRemoved": "Đã xóa “{name}”",
+    "moveUp": "Chuyển lên",
+    "moveDown": "Chuyển xuống"
   },
   "th": {
     "name": "ไทย",
@@ -2767,7 +2904,11 @@ const messages = {
     "iconKey": "กุญแจ",
     "iconPlug": "ปลั๊ก",
     "iconLight": "ไฟห้อง",
-    "iconWater": "น้ำ"
+    "iconWater": "น้ำ",
+    "switchTurnedOff": "ปิด “{name}” แล้ว",
+    "switchRemoved": "ลบ “{name}” แล้ว",
+    "moveUp": "เลื่อนขึ้น",
+    "moveDown": "เลื่อนลง"
   }
 };
 
@@ -3099,13 +3240,54 @@ function playMechanicalClick(kind) {
   } catch {}
 }
 
-function showToast(text) {
+function hideToast() {
+  const node = el('toast');
+  clearTimeout(toastTimer);
+  toastTimer = null;
+  if (!node) return;
+  node.classList.remove('is-visible', 'toast-has-action');
+  if (typeof node.hidePopover === 'function') {
+    try { if (node.matches(':popover-open')) node.hidePopover(); } catch {}
+  }
+}
+
+function showToast(text, options) {
   const node = el('toast');
   if (!node) return;
-  node.textContent = text;
-  node.classList.add('is-visible');
+  const opts = options && typeof options === 'object' ? options : {};
+  const durationMs = Number.isFinite(opts.durationMs)
+    ? opts.durationMs
+    : (opts.actionLabel ? 4500 : 2200);
+
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => node.classList.remove('is-visible'), 2000);
+  node.replaceChildren();
+
+  const textNode = document.createElement('span');
+  textNode.className = 'toast-text';
+  textNode.textContent = String(text ?? '');
+  node.append(textNode);
+
+  if (opts.actionLabel && typeof opts.onAction === 'function') {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'toast-action';
+    btn.textContent = opts.actionLabel;
+    btn.addEventListener('click', () => {
+      hideToast();
+      opts.onAction();
+    });
+    node.append(btn);
+    node.classList.add('toast-has-action');
+  } else {
+    node.classList.remove('toast-has-action');
+  }
+
+  if (typeof node.showPopover === 'function') {
+    try { if (node.matches(':popover-open')) node.hidePopover(); } catch {}
+    try { node.showPopover(); } catch {}
+  }
+  node.classList.add('is-visible');
+  toastTimer = setTimeout(hideToast, durationMs);
 }
 
 function createIconSvg(iconName) {
@@ -3203,11 +3385,7 @@ function renderSwitches() {
     stamp.dir = 'ltr';
     stamp.textContent = sw.checked ? formatTime(sw.checkedAt) : '--:--:--';
 
-    const stateWord = document.createElement('span');
-    stateWord.className = 'sw-state-word';
-    stateWord.textContent = sw.checked ? t.checkedWord : t.uncheckedWord;
-
-    stampLine.append(stamp, stateWord);
+    stampLine.append(stamp);
     text.append(name, stampLine);
     meta.append(led, icon, text);
 
@@ -3244,16 +3422,63 @@ function renderSwitches() {
 }
 
 function onToggleSwitch(id) {
-  maybeAutoReset(false);
+  const preResetSnapshot = hasActiveChecks() ? state.switches.map(item => ({ ...item })) : null;
+  const didAutoReset = maybeAutoReset(false);
   const sw = state.switches.find(item => item.id === id);
   if (!sw) return;
   disarmReset();
+
+  const wasChecked = sw.checked;
+  const prevCheckedAt = sw.checkedAt;
   sw.checked = !sw.checked;
   sw.checkedAt = sw.checked ? Date.now() : null;
-  if (sw.checked) undoSnapshot = null;
+  if (sw.checked && !didAutoReset) undoSnapshot = null;
   saveState();
   playMechanicalClick(sw.checked ? 'on' : 'off');
   renderSwitches();
+
+  const t = dict();
+  if (didAutoReset && preResetSnapshot) {
+    showToast(t.autoResetNotice, {
+      durationMs: 4500,
+      actionLabel: t.undo,
+      onAction: () => {
+        const map = new Map(preResetSnapshot.map(item => [item.id, item]));
+        for (const item of state.switches) {
+          const prev = map.get(item.id);
+          if (prev && prev.checked) {
+            item.checked = true;
+            item.checkedAt = prev.checkedAt;
+          } else {
+            item.checked = false;
+            item.checkedAt = null;
+          }
+        }
+        undoSnapshot = null;
+        saveState();
+        playMechanicalClick('on');
+        renderSwitches();
+        showToast(dict().restored);
+      }
+    });
+  } else if (wasChecked && prevCheckedAt) {
+    const label = switchDisplayName(sw);
+    showToast(t.switchTurnedOff.replace('{name}', label), {
+      durationMs: 4500,
+      actionLabel: t.undo,
+      onAction: () => {
+        const target = state.switches.find(item => item.id === id);
+        if (!target) return;
+        target.checked = true;
+        target.checkedAt = prevCheckedAt;
+        saveState();
+        playMechanicalClick('on');
+        renderSwitches();
+        showToast(dict().restored);
+      }
+    });
+  }
+
   const nextBtn = el('switchList').querySelector('[data-switch-id="' + id + '"]');
   if (nextBtn) nextBtn.focus({ preventScroll: true });
 }
@@ -3262,11 +3487,18 @@ function renderEditor() {
   const t = dict();
   const list = el('editorList');
   list.replaceChildren();
-  const canRemove = state.switches.length > MIN_SWITCHES;
+  const count = state.switches.length;
+  const canRemove = count > MIN_SWITCHES;
 
-  for (const sw of state.switches) {
+  state.switches.forEach((sw, idx) => {
     const item = document.createElement('div');
     item.className = 'editor-item';
+
+    const iconWrap = document.createElement('div');
+    iconWrap.className = 'editor-icon-wrap';
+
+    const iconPreview = createIconSvg(sw.icon);
+    iconPreview.setAttribute('class', 'editor-icon-preview');
 
     const iconSelect = document.createElement('select');
     iconSelect.className = 'editor-icon-select';
@@ -3277,9 +3509,12 @@ function renderEditor() {
     iconSelect.value = sw.icon;
     iconSelect.addEventListener('change', () => {
       sw.icon = VALID_ICONS.has(iconSelect.value) ? iconSelect.value : 'lock';
+      iconPreview.innerHTML = ICON_PATHS[sw.icon] || ICON_PATHS.lock;
       saveState();
       renderSwitches();
     });
+
+    iconWrap.append(iconPreview, iconSelect);
 
     const input = document.createElement('input');
     input.type = 'text';
@@ -3295,6 +3530,45 @@ function renderEditor() {
       renderSwitches();
     });
 
+    const actions = document.createElement('div');
+    actions.className = 'editor-row-actions';
+
+    const upBtn = document.createElement('button');
+    upBtn.type = 'button';
+    upBtn.className = 'editor-move';
+    upBtn.textContent = '↑';
+    upBtn.disabled = idx === 0;
+    upBtn.setAttribute('aria-label', t.moveUp);
+    upBtn.title = t.moveUp;
+    upBtn.addEventListener('click', () => {
+      if (idx <= 0) return;
+      const arr = state.switches;
+      [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]];
+      saveState();
+      renderSwitches();
+      renderEditor();
+      const targetRow = el('editorList').children[idx - 1];
+      targetRow?.querySelector('.editor-move')?.focus({ preventScroll: true });
+    });
+
+    const downBtn = document.createElement('button');
+    downBtn.type = 'button';
+    downBtn.className = 'editor-move';
+    downBtn.textContent = '↓';
+    downBtn.disabled = idx === count - 1;
+    downBtn.setAttribute('aria-label', t.moveDown);
+    downBtn.title = t.moveDown;
+    downBtn.addEventListener('click', () => {
+      if (idx >= state.switches.length - 1) return;
+      const arr = state.switches;
+      [arr[idx], arr[idx + 1]] = [arr[idx + 1], arr[idx]];
+      saveState();
+      renderSwitches();
+      renderEditor();
+      const targetRow = el('editorList').children[idx + 1];
+      targetRow?.querySelectorAll('.editor-move')[1]?.focus({ preventScroll: true });
+    });
+
     const removeBtn = document.createElement('button');
     removeBtn.type = 'button';
     removeBtn.className = 'editor-remove';
@@ -3306,15 +3580,33 @@ function renderEditor() {
         showToast(t.minSwitchHint);
         return;
       }
+      const removed = { ...sw };
+      const removedIndex = idx;
+      const removedName = switchDisplayName(sw);
       state.switches = state.switches.filter(x => x.id !== sw.id);
       saveState();
       renderSwitches();
       renderEditor();
+      showToast(dict().switchRemoved.replace('{name}', removedName), {
+        durationMs: 4500,
+        actionLabel: dict().undo,
+        onAction: () => {
+          if (state.switches.length >= MAX_SWITCHES) return;
+          if (state.switches.some(x => x.id === removed.id)) return;
+          const insertAt = Math.min(removedIndex, state.switches.length);
+          state.switches.splice(insertAt, 0, removed);
+          saveState();
+          renderSwitches();
+          renderEditor();
+          showToast(dict().restored);
+        }
+      });
     });
 
-    item.append(iconSelect, input, removeBtn);
+    actions.append(upBtn, downBtn, removeBtn);
+    item.append(iconWrap, input, actions);
     list.append(item);
-  }
+  });
 
   const addBtn = el('addSwitch');
   addBtn.disabled = state.switches.length >= MAX_SWITCHES;

@@ -307,13 +307,54 @@ function playMechanicalClick(kind) {
   } catch {}
 }
 
-function showToast(text) {
+function hideToast() {
+  const node = el('toast');
+  clearTimeout(toastTimer);
+  toastTimer = null;
+  if (!node) return;
+  node.classList.remove('is-visible', 'toast-has-action');
+  if (typeof node.hidePopover === 'function') {
+    try { if (node.matches(':popover-open')) node.hidePopover(); } catch {}
+  }
+}
+
+function showToast(text, options) {
   const node = el('toast');
   if (!node) return;
-  node.textContent = text;
-  node.classList.add('is-visible');
+  const opts = options && typeof options === 'object' ? options : {};
+  const durationMs = Number.isFinite(opts.durationMs)
+    ? opts.durationMs
+    : (opts.actionLabel ? 4500 : 2200);
+
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => node.classList.remove('is-visible'), 2000);
+  node.replaceChildren();
+
+  const textNode = document.createElement('span');
+  textNode.className = 'toast-text';
+  textNode.textContent = String(text ?? '');
+  node.append(textNode);
+
+  if (opts.actionLabel && typeof opts.onAction === 'function') {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'toast-action';
+    btn.textContent = opts.actionLabel;
+    btn.addEventListener('click', () => {
+      hideToast();
+      opts.onAction();
+    });
+    node.append(btn);
+    node.classList.add('toast-has-action');
+  } else {
+    node.classList.remove('toast-has-action');
+  }
+
+  if (typeof node.showPopover === 'function') {
+    try { if (node.matches(':popover-open')) node.hidePopover(); } catch {}
+    try { node.showPopover(); } catch {}
+  }
+  node.classList.add('is-visible');
+  toastTimer = setTimeout(hideToast, durationMs);
 }
 
 function createIconSvg(iconName) {
@@ -411,11 +452,7 @@ function renderSwitches() {
     stamp.dir = 'ltr';
     stamp.textContent = sw.checked ? formatTime(sw.checkedAt) : '--:--:--';
 
-    const stateWord = document.createElement('span');
-    stateWord.className = 'sw-state-word';
-    stateWord.textContent = sw.checked ? t.checkedWord : t.uncheckedWord;
-
-    stampLine.append(stamp, stateWord);
+    stampLine.append(stamp);
     text.append(name, stampLine);
     meta.append(led, icon, text);
 
@@ -452,16 +489,63 @@ function renderSwitches() {
 }
 
 function onToggleSwitch(id) {
-  maybeAutoReset(false);
+  const preResetSnapshot = hasActiveChecks() ? state.switches.map(item => ({ ...item })) : null;
+  const didAutoReset = maybeAutoReset(false);
   const sw = state.switches.find(item => item.id === id);
   if (!sw) return;
   disarmReset();
+
+  const wasChecked = sw.checked;
+  const prevCheckedAt = sw.checkedAt;
   sw.checked = !sw.checked;
   sw.checkedAt = sw.checked ? Date.now() : null;
-  if (sw.checked) undoSnapshot = null;
+  if (sw.checked && !didAutoReset) undoSnapshot = null;
   saveState();
   playMechanicalClick(sw.checked ? 'on' : 'off');
   renderSwitches();
+
+  const t = dict();
+  if (didAutoReset && preResetSnapshot) {
+    showToast(t.autoResetNotice, {
+      durationMs: 4500,
+      actionLabel: t.undo,
+      onAction: () => {
+        const map = new Map(preResetSnapshot.map(item => [item.id, item]));
+        for (const item of state.switches) {
+          const prev = map.get(item.id);
+          if (prev && prev.checked) {
+            item.checked = true;
+            item.checkedAt = prev.checkedAt;
+          } else {
+            item.checked = false;
+            item.checkedAt = null;
+          }
+        }
+        undoSnapshot = null;
+        saveState();
+        playMechanicalClick('on');
+        renderSwitches();
+        showToast(dict().restored);
+      }
+    });
+  } else if (wasChecked && prevCheckedAt) {
+    const label = switchDisplayName(sw);
+    showToast(t.switchTurnedOff.replace('{name}', label), {
+      durationMs: 4500,
+      actionLabel: t.undo,
+      onAction: () => {
+        const target = state.switches.find(item => item.id === id);
+        if (!target) return;
+        target.checked = true;
+        target.checkedAt = prevCheckedAt;
+        saveState();
+        playMechanicalClick('on');
+        renderSwitches();
+        showToast(dict().restored);
+      }
+    });
+  }
+
   const nextBtn = el('switchList').querySelector('[data-switch-id="' + id + '"]');
   if (nextBtn) nextBtn.focus({ preventScroll: true });
 }
@@ -470,11 +554,18 @@ function renderEditor() {
   const t = dict();
   const list = el('editorList');
   list.replaceChildren();
-  const canRemove = state.switches.length > MIN_SWITCHES;
+  const count = state.switches.length;
+  const canRemove = count > MIN_SWITCHES;
 
-  for (const sw of state.switches) {
+  state.switches.forEach((sw, idx) => {
     const item = document.createElement('div');
     item.className = 'editor-item';
+
+    const iconWrap = document.createElement('div');
+    iconWrap.className = 'editor-icon-wrap';
+
+    const iconPreview = createIconSvg(sw.icon);
+    iconPreview.setAttribute('class', 'editor-icon-preview');
 
     const iconSelect = document.createElement('select');
     iconSelect.className = 'editor-icon-select';
@@ -485,9 +576,12 @@ function renderEditor() {
     iconSelect.value = sw.icon;
     iconSelect.addEventListener('change', () => {
       sw.icon = VALID_ICONS.has(iconSelect.value) ? iconSelect.value : 'lock';
+      iconPreview.innerHTML = ICON_PATHS[sw.icon] || ICON_PATHS.lock;
       saveState();
       renderSwitches();
     });
+
+    iconWrap.append(iconPreview, iconSelect);
 
     const input = document.createElement('input');
     input.type = 'text';
@@ -503,6 +597,45 @@ function renderEditor() {
       renderSwitches();
     });
 
+    const actions = document.createElement('div');
+    actions.className = 'editor-row-actions';
+
+    const upBtn = document.createElement('button');
+    upBtn.type = 'button';
+    upBtn.className = 'editor-move';
+    upBtn.textContent = '↑';
+    upBtn.disabled = idx === 0;
+    upBtn.setAttribute('aria-label', t.moveUp);
+    upBtn.title = t.moveUp;
+    upBtn.addEventListener('click', () => {
+      if (idx <= 0) return;
+      const arr = state.switches;
+      [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]];
+      saveState();
+      renderSwitches();
+      renderEditor();
+      const targetRow = el('editorList').children[idx - 1];
+      targetRow?.querySelector('.editor-move')?.focus({ preventScroll: true });
+    });
+
+    const downBtn = document.createElement('button');
+    downBtn.type = 'button';
+    downBtn.className = 'editor-move';
+    downBtn.textContent = '↓';
+    downBtn.disabled = idx === count - 1;
+    downBtn.setAttribute('aria-label', t.moveDown);
+    downBtn.title = t.moveDown;
+    downBtn.addEventListener('click', () => {
+      if (idx >= state.switches.length - 1) return;
+      const arr = state.switches;
+      [arr[idx], arr[idx + 1]] = [arr[idx + 1], arr[idx]];
+      saveState();
+      renderSwitches();
+      renderEditor();
+      const targetRow = el('editorList').children[idx + 1];
+      targetRow?.querySelectorAll('.editor-move')[1]?.focus({ preventScroll: true });
+    });
+
     const removeBtn = document.createElement('button');
     removeBtn.type = 'button';
     removeBtn.className = 'editor-remove';
@@ -514,15 +647,33 @@ function renderEditor() {
         showToast(t.minSwitchHint);
         return;
       }
+      const removed = { ...sw };
+      const removedIndex = idx;
+      const removedName = switchDisplayName(sw);
       state.switches = state.switches.filter(x => x.id !== sw.id);
       saveState();
       renderSwitches();
       renderEditor();
+      showToast(dict().switchRemoved.replace('{name}', removedName), {
+        durationMs: 4500,
+        actionLabel: dict().undo,
+        onAction: () => {
+          if (state.switches.length >= MAX_SWITCHES) return;
+          if (state.switches.some(x => x.id === removed.id)) return;
+          const insertAt = Math.min(removedIndex, state.switches.length);
+          state.switches.splice(insertAt, 0, removed);
+          saveState();
+          renderSwitches();
+          renderEditor();
+          showToast(dict().restored);
+        }
+      });
     });
 
-    item.append(iconSelect, input, removeBtn);
+    actions.append(upBtn, downBtn, removeBtn);
+    item.append(iconWrap, input, actions);
     list.append(item);
-  }
+  });
 
   const addBtn = el('addSwitch');
   addBtn.disabled = state.switches.length >= MAX_SWITCHES;
