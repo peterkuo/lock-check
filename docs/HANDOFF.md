@@ -58,3 +58,5 @@ node ../webapp-kit/tools/stability-smoke.mjs lock-check
 
 - 依 `gh-throttle.mjs` 冷卻結束時間完成建倉推送、啟用 Pages、線上驗收與公開目錄投遞箱排隊。
 - 後續若要由 `Beta` 轉正式版，須通過 5 角色黑盒假人驗貨（Persona QA）並將 `IS_BETA` 設為 `false`。
+
+- 2026-12-27 (v003): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
